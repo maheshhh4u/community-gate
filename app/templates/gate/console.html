@@ -1,0 +1,61 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, status_badge, empty %}
+{% block title %}Gate console{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="20">{% endblock %}
+{% block content %}
+<div class="crumbs">Gate / Console · auto-refreshes every 20 s</div>
+<div class="page-head"><div><h1>Gate console</h1><p>{{ now.strftime('%A %d %b, %I:%M %p') }}</p></div></div>
+<div class="grid g3">
+  <div class="stack">
+    <form method="post" class="card card-pad"><input type="hidden" name="action" value="log">
+      <h2 style="margin-bottom:12px">{{ icon('door') }} New visitor</h2>
+      <div class="field"><label>Flat</label><select name="flat_id" required><option value="">Select flat…</option>{% for f in flats %}<option value="{{ f.id }}">{{ f.label }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Visitor name / company</label><input type="text" name="name" required placeholder="e.g. Amazon, Ramesh"></div>
+      <div class="row"><div class="field"><label>Type</label><select name="kind">{% for t in types %}<option>{{ t }}</option>{% endfor %}</select></div>
+        <div class="field"><label>Phone</label><input type="tel" name="phone"></div></div>
+      <div class="field"><label>Vehicle no. (optional)</label><input type="text" name="vehicle"></div>
+      <button class="btn btn-accent" style="width:100%;justify-content:center;padding:12px">Send for approval</button>
+    </form>
+    <form method="post" class="card card-pad"><input type="hidden" name="action" value="passcode">
+      <h2 style="margin-bottom:12px">{{ icon('key') }} Pre-approved entry</h2>
+      <div class="row"><div class="field" style="margin:0"><input type="text" name="code" inputmode="numeric" maxlength="6" placeholder="6-digit code" required style="font-size:18px;letter-spacing:.2em"></div><button class="btn btn-primary">Check in</button></div>
+      {% if expected %}<div class="muted small" style="margin-top:10px">{{ expected|length }} guest(s) expected today</div>{% endif %}
+    </form>
+  </div>
+
+  <div class="stack span2">
+    <div class="card">
+      <div class="card-head"><h2>Waiting for resident ({{ waiting|length }})</h2></div>
+      {% for v in waiting %}
+      <div class="visitor"><span class="vic">{{ icon('clock') }}</span>
+        <div class="who"><b>{{ v.name }}</b> → {{ v.flat.label }} <span class="badge b-accent">{{ v.kind }}</span><div class="muted small">since {{ v.created_at.strftime('%I:%M %p') }}
+          {% for n, ph in phones.get(v.id, []) %} · <a href="tel:{{ ph }}">{{ icon('phone') }} {{ n.split()[0] }}</a>{% endfor %}</div></div>
+        <form method="post" action="{{ url_for('gate.visitor_action', vid=v.id, action='deny') }}"><input type="hidden" name="override" value="1"><button class="btn btn-danger btn-sm" title="Resident said no on the phone">Deny</button></form>
+        <form method="post" action="{{ url_for('gate.visitor_action', vid=v.id, action='approve') }}"><input type="hidden" name="override" value="1"><button class="btn btn-ghost btn-sm" title="Resident approved on the phone">Approved by call</button></form>
+      </div>
+      {% else %}{{ empty('No one waiting.', 'clock') }}{% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Approved – let in ({{ approved|length }})</h2></div>
+      {% for v in approved %}
+      <div class="visitor"><span class="vic" style="background:var(--ok-soft);color:var(--ok)">{{ icon('check') }}</span>
+        <div class="who"><b>{{ v.name }}</b> → {{ v.flat.label }}<div class="muted small">{{ v.kind }}{% if v.vehicle %} · {{ v.vehicle }}{% endif %}</div></div>
+        <form method="post" action="{{ url_for('gate.visitor_action', vid=v.id, action='enter') }}"><button class="btn btn-ok btn-sm">Mark entered</button></form></div>
+      {% else %}{{ empty('Nobody approved and waiting.', 'check') }}{% endfor %}
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Inside now ({{ inside|length }})</h2></div>
+      {% for v in inside %}
+      <div class="visitor"><span class="vic" style="background:var(--info-soft);color:var(--info)">{{ icon('user') }}</span>
+        <div class="who"><b>{{ v.name }}</b> → {{ v.flat.label }}<div class="muted small">{{ v.kind }} · in at {{ v.entry_at.strftime('%I:%M %p') }}</div></div>
+        <form method="post" action="{{ url_for('gate.visitor_action', vid=v.id, action='exit') }}"><button class="btn btn-ghost btn-sm">Mark exit</button></form></div>
+      {% else %}{{ empty('No visitors inside.', 'user') }}{% endfor %}
+    </div>
+    <div class="card table-wrap">
+      <div class="card-head"><h2>Today's log ({{ log|length }})</h2></div>
+      <table class="t"><thead><tr><th>Time</th><th>Visitor</th><th>Flat</th><th>Type</th><th>In</th><th>Out</th><th>Status</th></tr></thead><tbody>
+      {% for v in log %}<tr><td class="nowrap">{{ v.created_at.strftime('%I:%M %p') }}</td><td>{{ v.name }}</td><td class="nowrap">{{ v.flat.label }}</td><td>{{ v.kind }}</td><td class="nowrap">{{ v.entry_at.strftime('%I:%M %p') if v.entry_at else '–' }}</td><td class="nowrap">{{ v.exit_at.strftime('%I:%M %p') if v.exit_at else '–' }}</td><td>{{ status_badge(v.status) }}</td></tr>
+      {% else %}<tr><td colspan="7" class="muted">No entries today.</td></tr>{% endfor %}</tbody></table>
+    </div>
+  </div>
+</div>
+{% endblock %}

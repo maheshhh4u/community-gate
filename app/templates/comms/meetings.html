@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, status_badge, empty %}
+{% block title %}Events & Meetings{% endblock %}
+{% block content %}
+<div class="crumbs">Communications / Events & Meetings</div>
+<div class="page-head"><div><h1>Events & Meetings</h1><p>AGMs, committee meetings and community events.</p></div>
+  {% if m.role != 'guard' %}<a class="btn btn-accent" href="{{ url_for('comms.new_meeting') }}">{{ icon('plus') }} New event</a>{% endif %}</div>
+<div class="tabs"><a class="{% if tab != 'past' %}on{% endif %}" href="{{ url_for('comms.meetings') }}">Upcoming</a><a class="{% if tab == 'past' %}on{% endif %}" href="{{ url_for('comms.meetings', tab='past') }}">Past</a></div>
+<div class="grid g2">
+{% for mt in items %}
+  <a class="card card-pad" href="{{ url_for('comms.view_meeting', meeting_id=mt.id) }}" style="color:inherit;text-decoration:none;display:flex;gap:16px">
+    <div style="flex:none;width:58px;text-align:center;background:var(--brand-soft);border-radius:12px;padding:8px 0;color:var(--brand)">
+      <div class="small" style="text-transform:uppercase;font-weight:700">{{ mt.starts_at.strftime('%b') }}</div><div style="font-size:24px;font-weight:800;line-height:1">{{ mt.starts_at.day }}</div><div class="small">{{ mt.starts_at.year }}</div></div>
+    <div style="min-width:0;flex:1">
+      <div class="row" style="justify-content:space-between"><b>{{ mt.title }}</b>{{ status_badge(mt.status) }}</div>
+      <div class="muted small" style="margin:4px 0">{{ icon('clock') }} {{ mt.starts_at.strftime('%I:%M %p') }} &nbsp; {{ icon('pin') }} {{ mt.venue or '—' }}</div>
+      <div class="muted clamp">{{ mt.description }}</div>
+    </div>
+  </a>
+{% else %}<div class="card span2">{{ empty('No ' + ('past' if tab == 'past' else 'upcoming') + ' events.', 'calendar') }}</div>{% endfor %}
+</div>
+{% endblock %}

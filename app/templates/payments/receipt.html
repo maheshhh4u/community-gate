@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}{% block title %}Receipt {{ p.receipt_no }}{% endblock %}
+{% block content %}
+<div class="crumbs no-print"><a href="{{ url_for('payments.receipts') if m.flat_id == p.flat_id else url_for('admin.payments') }}">Receipts</a> / {{ p.receipt_no }}</div>
+<div class="actions no-print" style="margin-bottom:14px"><button class="btn btn-primary" onclick="print()">{{ icon('print') }} Print / Save as PDF</button></div>
+<div class="card card-pad" style="max-width:680px">
+  <div class="row" style="justify-content:space-between;align-items:flex-start">
+    <div><h2 style="font-size:20px">{{ m.society.name }}</h2><div class="muted small">{{ m.society.city }}</div></div>
+    <div class="right"><div class="muted small">Receipt</div><b>{{ p.receipt_no }}</b></div>
+  </div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+  <div class="kv"><span>Received from</span><b style="font-size:15px">Flat {{ p.flat.label }}</b></div>
+  <div class="kv"><span>Towards</span><span>{{ p.invoice.title if p.invoice else 'Advance deposit' }}</span></div>
+  <div class="kv"><span>Payment date</span><span>{{ p.paid_on|d }}</span></div>
+  <div class="kv"><span>Mode</span><span>{{ p.method }}{% if p.reference %} · {{ p.reference }}{% endif %}</span></div>
+  <div class="kv"><span>Amount</span><b style="font-size:22px">{{ p.amount|money }}</b></div>
+  <p class="muted small" style="margin-top:20px">This is a computer-generated receipt and does not need a signature.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, status_badge, empty %}
+{% block title %}Elections & Surveys{% endblock %}
+{% block content %}
+<div class="crumbs">Communications / Elections & Surveys</div>
+<div class="page-head"><div><h1>Elections & Surveys</h1><p>Association elections (one vote per flat, owners only) and resident surveys.</p></div>
+  {% if m.is_admin %}<a class="btn btn-accent" href="{{ url_for('comms.new_election') }}">{{ icon('plus') }} New election / survey</a>{% endif %}</div>
+<h2 style="margin-bottom:10px">In progress</h2>
+<div class="grid g2" style="margin-bottom:26px">
+{% for e in active %}
+  <a class="card card-pad" href="{{ url_for('comms.view_election', election_id=e.id) }}" style="color:inherit;text-decoration:none">
+    <div class="row" style="justify-content:space-between"><span class="badge {{ 'b-accent' if e.kind == 'election' else 'b-brand' }}" style="text-transform:capitalize">{{ e.kind }}</span>{% if e.ends_at %}<span class="muted small">Closes {{ e.ends_at|dt }}</span>{% endif %}</div>
+    <h3 style="margin:10px 0 4px">{{ e.title }}</h3><div class="muted clamp">{{ e.description }}</div>
+    <div class="muted small" style="margin-top:8px">{{ e.questions|length }} question{{ '' if e.questions|length == 1 else 's' }}</div>
+  </a>
+{% else %}<div class="card span2">{{ empty('No active elections or surveys in progress.', 'ballot') }}</div>{% endfor %}
+</div>
+{% if past %}
+<h2 style="margin-bottom:10px">Past</h2>
+<div class="card">{% for e in past %}<a class="list-item" href="{{ url_for('comms.view_election', election_id=e.id) }}" style="color:inherit;text-decoration:none"><span>{{ icon('ballot') }}</span><div style="flex:1"><b>{{ e.title }}</b><div class="muted small" style="text-transform:capitalize">{{ e.kind }} · {{ e.starts_at|d }} – {{ e.ends_at|d }}</div></div>{{ status_badge('Ended' if e.ends_at and e.ends_at < now else 'Pending') }}</a>{% endfor %}</div>
+{% endif %}
+{% endblock %}

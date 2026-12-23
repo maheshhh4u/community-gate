@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Raise ticket{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('helpdesk.tickets') }}">Helpdesk</a> / New ticket</div>
+<div class="page-head"><div><h1>Raise a ticket</h1><p>Flat {{ m.flat.label }}</p></div></div>
+<form method="post" class="card card-pad" style="max-width:720px">
+  <div class="row">
+    <div class="field"><label>Category</label><select name="category" required><option value="">Choose…</option>{% for c in categories %}<option>{{ c }}</option>{% endfor %}</select></div>
+    <div class="field"><label>Where</label><select name="area"><option value="flat">Inside my flat</option><option value="common">Common area</option></select></div>
+  </div>
+  <div class="field"><label>Short title</label><input type="text" name="title" maxlength="200" required placeholder="e.g. Bathroom tap leaking"></div>
+  <div class="field"><label>Details</label><textarea name="description" rows="6" placeholder="What happened, since when, best time to visit…"></textarea></div>
+  <div class="field"><label class="check"><input type="checkbox" name="urgent"> This is urgent (safety risk, no water, no power)</label></div>
+  <div class="actions"><button class="btn btn-primary">Submit ticket</button><a class="btn btn-ghost" href="{{ url_for('helpdesk.tickets') }}">Cancel</a></div>
+</form>
+{% endblock %}

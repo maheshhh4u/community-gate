@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, status_badge, empty %}{% block title %}Payment verification{% endblock %}
+{% block content %}
+<div class="crumbs">Administration / Payments</div>
+<div class="page-head"><div><h1>Payments</h1><p>Verify offline payments residents report, or record cash/cheque received at the office.</p></div>
+  <div class="actions"><button class="btn btn-ghost" onclick="openModal('m-adv')">{{ icon('plus') }} Add advance</button><button class="btn btn-accent" onclick="openModal('m-rec')">{{ icon('receipt') }} Record payment</button></div></div>
+<div class="card table-wrap" style="margin-bottom:22px"><div class="card-head"><h2>Waiting for verification ({{ pending|length }})</h2></div>
+<table class="t"><thead><tr><th>Flat</th><th>Invoice</th><th>Method / ref</th><th>Paid on</th><th class="right">Amount</th><th></th></tr></thead><tbody>
+{% for p in pending %}<tr><td><b>{{ p.flat.label }}</b></td><td>{{ p.invoice.title if p.invoice else '—' }}</td><td>{{ p.method }}<div class="muted small">{{ p.reference or 'no reference' }}</div></td><td class="nowrap">{{ p.paid_on|d }}</td><td class="right nowrap"><b>{{ p.amount|money }}</b></td>
+<td class="right nowrap"><form method="post" style="display:inline"><input type="hidden" name="payment_id" value="{{ p.id }}"><button name="action" value="reject" class="btn btn-danger btn-sm">Reject</button> <button name="action" value="verify" class="btn btn-ok btn-sm">Verify</button></form></td></tr>
+{% else %}<tr><td colspan="6">{{ empty('Nothing to verify.', 'check') }}</td></tr>{% endfor %}</tbody></table></div>
+<div class="card table-wrap"><div class="card-head"><h2>Recent payments</h2></div>
+<table class="t"><thead><tr><th>Receipt</th><th>Flat</th><th>For</th><th>Method</th><th>Date</th><th class="right">Amount</th><th>Status</th></tr></thead><tbody>
+{% for p in recent %}<tr><td>{% if p.status == 'Verified' %}<a href="{{ url_for('payments.receipt', payment_id=p.id) }}">{{ p.receipt_no }}</a>{% else %}—{% endif %}</td><td>{{ p.flat.label }}</td><td>{{ p.invoice.title if p.invoice else (p.reference or '') }}</td><td>{{ p.method }}</td><td class="nowrap">{{ p.paid_on|d }}</td><td class="right nowrap">{{ p.amount|money }}</td><td>{{ status_badge(p.status) }}</td></tr>
+{% else %}<tr><td colspan="7">{{ empty('No payments yet.') }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
+{% block modals %}
+<div class="modal" id="m-rec"><div class="modal-box"><div class="card-head"><h2>Record payment received</h2><button class="icon-btn" onclick="closeModal('m-rec')">{{ icon('x') }}</button></div>
+<form method="post" class="card-body"><input type="hidden" name="action" value="record">
+  <div class="field"><label>Invoice</label><select name="invoice_id" required>{% for i in unpaid %}<option value="{{ i.id }}">{{ i.flat.label }} · {{ i.title }} · {{ i.amount|money }}</option>{% endfor %}</select></div>
+  <div class="row"><div class="field"><label>Method</label><select name="method">{% for x in ['Cash','Cheque','UPI','Bank Transfer'] %}<option>{{ x }}</option>{% endfor %}</select></div><div class="field"><label>Reference</label><input type="text" name="reference"></div></div>
+  <button class="btn btn-primary">Record & issue receipt</button></form></div></div>
+<div class="modal" id="m-adv"><div class="modal-box"><div class="card-head"><h2>Add advance to a flat</h2><button class="icon-btn" onclick="closeModal('m-adv')">{{ icon('x') }}</button></div>
+<form method="post" class="card-body"><input type="hidden" name="action" value="advance">
+  <div class="field"><label>Flat</label><select name="flat_id">{% for f in flats %}<option value="{{ f.id }}">{{ f.label }} (advance {{ f.advance_balance|money }})</option>{% endfor %}</select></div>
+  <div class="row"><div class="field"><label>Amount (₹)</label><input type="number" name="amount" step="0.01" min="1" required></div><div class="field"><label>Method</label><select name="method">{% for x in ['Cash','Cheque','UPI','Bank Transfer'] %}<option>{{ x }}</option>{% endfor %}</select></div></div>
+  <button class="btn btn-primary">Add advance</button></form></div></div>
+{% endblock %}

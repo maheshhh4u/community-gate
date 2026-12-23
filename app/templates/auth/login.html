@@ -1,0 +1,39 @@
+{% from "_macros.html" import icon %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in · Community Gate</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}"></head>
+<body>
+<div class="auth">
+  <div class="auth-art">
+    <div class="brand" style="padding:0"><span class="brand-mark">{{ icon('shield') }}</span> Community Gate</div>
+    <div>
+      <h2>Your society's gate, notices, dues and bookings, in one place.</h2>
+      <div class="feat"><span class="ic">{{ icon('door') }}</span> Approve visitors from anywhere</div>
+      <div class="feat"><span class="ic">{{ icon('rupee') }}</span> Pay maintenance and download receipts</div>
+      <div class="feat"><span class="ic">{{ icon('wrench') }}</span> Raise and track complaints</div>
+      <div class="feat"><span class="ic">{{ icon('pool') }}</span> Book the gym, pool or party hall</div>
+    </div>
+    <div class="small" style="color:#86aba6">Secure sign-in · Data stays with your society</div>
+  </div>
+  <div class="auth-form">
+    <div class="box">
+      <h1>Welcome back</h1>
+      <p class="muted" style="margin:6px 0 22px">Sign in to your community account.</p>
+      {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, msg in msgs %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}{% endwith %}
+      <form method="post">
+        <div class="field"><label>Email</label><input type="email" name="email" id="email" required autofocus></div>
+        <div class="field"><label>Password</label><input type="password" name="password" id="password" required></div>
+        <div class="field"><label class="check"><input type="checkbox" name="remember"> Keep me signed in</label></div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px">Sign in</button>
+      </form>
+      <div class="demo-accounts">
+        <b>Demo accounts</b> <span class="muted">(password <code>demo1234</code>)</span>
+        {% for e, r in [('resident@demo.com','Resident / owner'),('admin@demo.com','Committee admin'),('tenant@demo.com','Tenant'),('guard@demo.com','Security guard')] %}
+          <button type="button" onclick="email.value='{{ e }}';password.value='demo1234'">{{ r }} — {{ e }}</button>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+</body></html>

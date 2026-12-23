@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% from "_macros.html" import status_badge %}{% block title %}{{ e.title }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('comms.elections') }}">Elections & Surveys</a> / {{ e.kind|capitalize }}</div>
+<div class="card card-pad" style="max-width:820px">
+  <div class="row" style="gap:8px"><span class="badge {{ 'b-accent' if e.kind == 'election' else 'b-brand' }}" style="text-transform:capitalize">{{ e.kind }}</span>{{ status_badge('Active' if e.is_active else 'Ended') }}
+    <span class="muted small">{{ e.starts_at|dt }} – {{ e.ends_at|dt if e.ends_at else 'open' }}</span></div>
+  <h1 style="font-size:22px;margin:10px 0 6px">{{ e.title }}</h1>
+  <p class="muted">{{ e.description }}</p>
+  {% if e.is_active and can_vote and not voted %}
+  <form method="post">
+    {% for q in e.questions %}<h3 style="margin:18px 0 8px">{{ loop.index }}. {{ q.text }}</h3>
+      {% for o in q.options %}<label class="opt"><input type="radio" name="q{{ q.id }}" value="{{ o.id }}" required> {{ o.text }}</label>{% endfor %}{% endfor %}
+    <button class="btn btn-primary" style="margin-top:8px">{{ 'Cast vote' if e.kind == 'election' else 'Submit response' }}</button>
+    {% if e.kind == 'election' %}<p class="muted small">One vote per flat. Votes can't be changed.</p>{% endif %}
+  </form>
+  {% else %}
+    {% if voted %}<div class="flash success">Your {{ 'flat has voted' if e.kind == 'election' else 'response is recorded' }}.</div>
+    {% elif not can_vote and e.is_active %}<div class="flash info">You're not eligible ({{ 'owners with a flat only' if e.kind == 'election' else 'residents only' }}).</div>{% endif %}
+    {% for q in e.questions %}
+      {% set total = q.options|map(attribute='votes')|map('length')|sum %}
+      <h3 style="margin:18px 0 8px">{{ loop.index }}. {{ q.text }}</h3>
+      {% for o in q.options %}{% set pct = (o.votes|length / total * 100) if total else 0 %}
+        <div class="opt {% if voted.get(q.id) == o.id %}mine{% endif %}">{% if show_results %}<div class="fill" style="width:{{ pct|round(1) }}%"></div>{% endif %}
+          <div class="row" style="justify-content:space-between"><span>{{ o.text }}</span>{% if show_results %}<b>{{ pct|round|int }}% · {{ o.votes|length }}</b>{% endif %}</div></div>
+      {% endfor %}
+    {% endfor %}
+    {% if not show_results %}<p class="muted small">Results are published when voting closes.</p>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}

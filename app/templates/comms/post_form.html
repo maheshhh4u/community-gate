@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Create post{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('comms.posts') }}">Notices & Discussions</a> / New</div>
+<div class="page-head"><div><h1>Create post</h1><p>{% if m.is_admin %}Your post is published straight away.{% else %}Posts may need committee approval before they appear.{% endif %}</p></div></div>
+<form method="post" class="card card-pad" style="max-width:720px">
+  <div class="field"><label>Title</label><input type="text" name="title" maxlength="200" required value="{{ request.form.title }}"></div>
+  <div class="field"><label>Message</label><textarea name="body" rows="8">{{ request.form.body }}</textarea></div>
+  {% if m.is_admin %}<div class="field"><label class="check"><input type="checkbox" name="is_notice"> Publish as an official notice (pinned on top)</label></div>{% endif %}
+  <div class="actions"><button class="btn btn-primary">Publish</button><a class="btn btn-ghost" href="{{ url_for('comms.posts') }}">Cancel</a></div>
+</form>
+{% endblock %}

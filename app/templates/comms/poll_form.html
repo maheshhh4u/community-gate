@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}{% block title %}New poll{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('comms.polls') }}">Opinion Polls</a> / New</div>
+<div class="page-head"><div><h1>New poll</h1></div></div>
+<form method="post" class="card card-pad" style="max-width:720px">
+  <div class="field"><label>Question</label><input type="text" name="question" required maxlength="300"></div>
+  <label>Options</label>
+  <div id="opts">
+    <div class="field"><input type="text" name="option" placeholder="Option 1" required></div>
+    <div class="field"><input type="text" name="option" placeholder="Option 2" required></div>
+  </div>
+  <button type="button" class="btn btn-ghost btn-sm" onclick="addOpt()" style="margin-bottom:16px">{{ icon('plus') }} Add option</button>
+  <div class="row">
+    <div class="field"><label>Who can vote</label><select name="participants"><option value="all">All owners & tenants</option><option value="owners">Owners only</option></select></div>
+    <div class="field"><label>Show results</label><select name="result_mode"><option value="immediate">Right after voting</option><option value="after_expiry">Only after poll closes</option></select></div>
+    <div class="field"><label>Closes on (optional)</label><input type="datetime-local" name="expires_at"></div>
+  </div>
+  <div class="actions"><button class="btn btn-primary">Create poll</button><a class="btn btn-ghost" href="{{ url_for('comms.polls') }}">Cancel</a></div>
+</form>
+{% endblock %}
+{% block scripts %}<script>let n=2;function addOpt(){n++;const d=document.createElement('div');d.className='field';d.innerHTML=`<input type="text" name="option" placeholder="Option ${n}">`;document.getElementById('opts').appendChild(d);}</script>{% endblock %}

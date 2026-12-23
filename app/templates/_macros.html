@@ -1,0 +1,82 @@
+{% macro icon(name, cls='') -%}
+<svg class="icon {{ cls }}" viewBox="0 0 24 24" aria-hidden="true">
+{%- if name == 'grid' -%}<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+{%- elif name == 'shield' -%}<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/>
+{%- elif name == 'door' -%}<path d="M4 21h16"/><path d="M6 21V4a1 1 0 011-1h10a1 1 0 011 1v17"/><circle cx="14.5" cy="12" r=".8"/>
+{%- elif name == 'chat' -%}<path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.4A8 8 0 1121 12z"/><path d="M8.5 11h7M8.5 14h4"/>
+{%- elif name == 'folder' -%}<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"/>
+{%- elif name == 'file' -%}<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8l-5-5z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>
+{%- elif name == 'poll' -%}<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>
+{%- elif name == 'calendar' -%}<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>
+{%- elif name == 'ballot' -%}<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 9l2 2 4-4M8 16h8"/>
+{%- elif name == 'wrench' -%}<path d="M14.7 6.3a4 4 0 00-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 005.2-5.4l-2.6 2.6-2.4-.6-.6-2.4 2.6-2.6z"/>
+{%- elif name == 'pool' -%}<path d="M2 18c2 0 2-1.5 4-1.5S8 18 10 18s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M8 14V6a2 2 0 014 0M16 14V6a2 2 0 00-4 0M8 9h8"/>
+{%- elif name == 'list' -%}<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>
+{%- elif name == 'rupee' -%}<path d="M6 4h12M6 9h12M14.5 4c2.5 0 3.5 2.2 3.5 2.5M6 9c4 0 8 0 8 0M6 4h3a5 5 0 010 10H6l8 7"/>
+{%- elif name == 'receipt' -%}<path d="M5 3h14v18l-2.5-1.5L14 21l-2-1.5L10 21l-2.5-1.5L5 21V3z"/><path d="M9 8h6M9 12h6"/>
+{%- elif name == 'book' -%}<path d="M4 4h6a3 3 0 013 3v13a2 2 0 00-2-2H4V4zM20 4h-6a3 3 0 00-3 3v13a2 2 0 012-2h7V4z"/>
+{%- elif name == 'users' -%}<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 7M18 14a6 6 0 013.5 6"/>
+{%- elif name == 'invoice' -%}<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>
+{%- elif name == 'check' -%}<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>
+{%- elif name == 'settings' -%}<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>
+{%- elif name == 'inbox' -%}<path d="M3 13l3-8h12l3 8v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6z"/><path d="M3 13h5l1.5 2.5h5L16 13h5"/>
+{%- elif name == 'cog' -%}<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>
+{%- elif name == 'search' -%}<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+{%- elif name == 'bell' -%}<path d="M18 16V11a6 6 0 10-12 0v5l-2 2h16l-2-2zM10 21h4"/>
+{%- elif name == 'menu' -%}<path d="M4 6h16M4 12h16M4 18h16"/>
+{%- elif name == 'plus' -%}<path d="M12 5v14M5 12h14"/>
+{%- elif name == 'refresh' -%}<path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/>
+{%- elif name == 'chev' -%}<path d="M9 6l6 6-6 6"/>
+{%- elif name == 'down' -%}<path d="M6 9l6 6 6-6"/>
+{%- elif name == 'back' -%}<path d="M15 18l-6-6 6-6"/>
+{%- elif name == 'download' -%}<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>
+{%- elif name == 'trash' -%}<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>
+{%- elif name == 'logout' -%}<path d="M15 4h4a1 1 0 011 1v14a1 1 0 01-1 1h-4M10 16l-4-4 4-4M6 12h11"/>
+{%- elif name == 'user' -%}<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>
+{%- elif name == 'home' -%}<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9z"/>
+{%- elif name == 'truck' -%}<path d="M3 6h11v10H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>
+{%- elif name == 'car' -%}<path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3zM5 11h14"/><circle cx="7.5" cy="16" r="1"/><circle cx="16.5" cy="16" r="1"/>
+{%- elif name == 'key' -%}<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>
+{%- elif name == 'phone' -%}<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a1 1 0 01-1 1A16 16 0 014 5a1 1 0 011-1z"/>
+{%- elif name == 'clock' -%}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+{%- elif name == 'pin' -%}<path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>
+{%- elif name == 'lock' -%}<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/>
+{%- elif name == 'megaphone' -%}<path d="M3 10v4h3l7 4V6L6 10H3zM17 9a4 4 0 010 6"/>
+{%- elif name == 'dice' -%}<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/>
+{%- elif name == 'dumbbell' -%}<path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/>
+{%- elif name == 'shuttle' -%}<path d="M12 21a3 3 0 01-3-3l-3-12 6 3 6-3-3 12a3 3 0 01-3 3z"/><path d="M9 9l3 9 3-9"/>
+{%- elif name == 'party' -%}<path d="M4 20l5-14 9 9-14 5z"/><path d="M14 4l1 2M19 9l2-1M17 3l-1 2"/>
+{%- elif name == 'star' -%}<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/>
+{%- elif name == 'x' -%}<path d="M6 6l12 12M18 6L6 18"/>
+{%- elif name == 'upload' -%}<path d="M12 20V9M7 14l5-5 5 5M4 4h16"/>
+{%- elif name == 'print' -%}<path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/>
+{%- elif name == 'alert' -%}<path d="M12 3l10 18H2L12 3z"/><path d="M12 10v4M12 17.5v.5"/>
+{%- else -%}<circle cx="12" cy="12" r="8"/>
+{%- endif -%}
+</svg>
+{%- endmacro %}
+
+{% macro status_badge(s) -%}
+{%- set map = {'Open':'b-bad','In Progress':'b-warn','Hold':'b-grey','Resolved':'b-ok','Closed':'b-ok','Re Opened':'b-info',
+ 'Pending':'b-warn','Approved':'b-ok','Rejected':'b-bad','Confirmed':'b-ok','Cancelled':'b-grey','Verified':'b-ok',
+ 'Unpaid':'b-bad','Pending Verification':'b-warn','Paid':'b-ok','Waiting':'b-accent','Denied':'b-bad','Inside':'b-info',
+ 'Exited':'b-grey','Expected':'b-brand','Active':'b-ok','Ended':'b-grey','Overdue':'b-bad'} -%}
+<span class="badge {{ map.get(s, 'b-grey') }}">{{ s }}</span>
+{%- endmacro %}
+
+{% macro pager(page, endpoint) -%}
+{% if page.pages > 1 %}
+<div class="row" style="justify-content:space-between;margin-top:16px">
+  <span class="muted small">Page {{ page.page }} of {{ page.pages }} · {{ page.total }} items</span>
+  <div class="actions">
+    {% set args = request.args.to_dict() %}
+    {% if page.has_prev %}{% set _ = args.update({'page': page.prev_num}) %}<a class="btn btn-ghost btn-sm" href="{{ url_for(endpoint, **args) }}">← Previous</a>{% endif %}
+    {% if page.has_next %}{% set _ = args.update({'page': page.next_num}) %}<a class="btn btn-ghost btn-sm" href="{{ url_for(endpoint, **args) }}">Next →</a>{% endif %}
+  </div>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro empty(text, ic='inbox') -%}
+<div class="empty">{{ icon(ic) }}<div>{{ text }}</div></div>
+{%- endmacro %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, status_badge %}{% block title %}Ticket #{{ t.id }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('helpdesk.tickets') }}">Helpdesk</a> / Ticket #{{ t.id }}</div>
+<div class="grid g3">
+<div class="span2 stack">
+  <div class="card card-pad">
+    <div class="row" style="gap:8px">{{ status_badge(t.status) }}<span class="badge b-grey">{{ t.category }}</span>{% if t.is_common_area and t.category != 'Common area' %}<span class="badge b-grey">Common area</span>{% endif %}{% if t.priority == 'Urgent' %}<span class="badge b-bad">Urgent</span>{% endif %}</div>
+    <h1 style="font-size:22px;margin:10px 0 6px">{{ t.title }}</h1>
+    <div class="muted small">Raised by {{ t.user.name if t.user else '' }}{% if t.flat %} · {{ t.flat.label }}{% endif %} · {{ t.created_at|dt }}</div>
+    {% if t.description %}<div class="post-body" style="margin-top:14px">{{ t.description }}</div>{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Activity</h2></div>
+    <div class="card-body">
+      {% for c in t.comments %}
+      <div class="comment"><span class="avatar">{{ c.user.initials if c.user else '•' }}</span><div style="flex:1"><b>{{ c.user.name if c.user else 'System' }}</b> <span class="muted small">{{ c.created_at|dt }}</span>
+        <div class="{{ 'sys' if c.body.startswith('Status changed') or c.body.startswith('Ticket re-opened') else 'post-body' }}">{{ c.body }}</div></div></div>
+      {% else %}<p class="muted">No updates yet.</p>{% endfor %}
+      <form method="post" style="margin-top:12px"><input type="hidden" name="action" value="comment">
+        <div class="field"><textarea name="body" rows="3" placeholder="Add a reply…" required style="min-height:70px"></textarea></div><button class="btn btn-primary btn-sm">Send reply</button></form>
+    </div>
+  </div>
+</div>
+<div class="stack">
+  {% if m.is_admin %}
+  <form method="post" class="card card-pad"><input type="hidden" name="action" value="update"><h2 style="margin-bottom:12px">Manage</h2>
+    <div class="field"><label>Status</label><select name="status">{% for s in statuses %}<option {% if s == t.status %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></div>
+    <div class="field"><label>Assigned to</label><input type="text" name="assigned_to" value="{{ t.assigned_to or '' }}" placeholder="Electrician / vendor"></div>
+    <div class="field"><label>Priority</label><select name="priority">{% for p in ['Normal','Urgent'] %}<option {% if p == t.priority %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></div>
+    <button class="btn btn-primary">Update ticket</button></form>
+  {% endif %}
+  {% if t.status in ('Resolved','Closed') %}
+    <div class="card card-pad">
+      {% if t.rating %}<h2>Your rating</h2><div style="font-size:24px;color:var(--accent)">{{ '★' * t.rating }}<span style="color:#d5dddc">{{ '★' * (5 - t.rating) }}</span></div>{% if t.feedback %}<p class="muted">{{ t.feedback }}</p>{% endif %}
+      {% elif t.raised_by == current_user.id %}
+        <h2>How did we do?</h2>
+        <form method="post"><input type="hidden" name="action" value="rate">
+          <div class="stars">{% for i in range(5, 0, -1) %}<input type="radio" id="r{{ i }}" name="rating" value="{{ i }}" required><label for="r{{ i }}">★</label>{% endfor %}</div>
+          <div class="field"><textarea name="feedback" rows="2" placeholder="Optional feedback" style="min-height:60px"></textarea></div><button class="btn btn-primary btn-sm">Submit rating</button></form>
+      {% endif %}
+    </div>
+    {% if not m.is_admin %}
+    <form method="post" class="card card-pad"><input type="hidden" name="action" value="reopen"><h2 style="margin-bottom:8px">Not fixed?</h2>
+      <div class="field"><input type="text" name="reason" placeholder="What's still wrong?" required></div><button class="btn btn-ghost btn-sm">Re-open ticket</button></form>{% endif %}
+  {% endif %}
+  <div class="card card-pad small"><div class="kv"><span>Ticket</span><b style="font-size:14px">#{{ t.id }}</b></div><div class="kv"><span>Last update</span><span>{{ t.updated_at|dt }}</span></div><div class="kv"><span>Assigned</span><span>{{ t.assigned_to or '—' }}</span></div></div>
+</div>
+</div>
+{% endblock %}

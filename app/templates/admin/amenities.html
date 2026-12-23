@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, status_badge, empty %}{% block title %}Amenity setup{% endblock %}
+{% block content %}
+<div class="crumbs">Administration / Amenity setup</div>
+<div class="page-head"><div><h1>Amenity setup</h1><p>Facilities residents can book, their hours and rules.</p></div><button class="btn btn-accent" onclick="editA({})">{{ icon('plus') }} Add amenity</button></div>
+<div class="card table-wrap" style="margin-bottom:22px"><table class="t"><thead><tr><th>Amenity</th><th>Hours</th><th>Slot</th><th>Per slot</th><th>Fee</th><th>Approval</th><th>Status</th><th></th></tr></thead><tbody>
+{% for a in items %}<tr><td><b>{{ a.name }}</b><div class="muted small">{{ a.description }}</div></td><td class="nowrap">{{ '%02d'|format(a.open_hour) }}:00–{{ '%02d'|format(a.close_hour) }}:00</td><td>{{ a.slot_minutes }} min</td><td>{{ a.capacity }}</td><td>{{ a.fee|money }}</td><td>{{ 'Yes' if a.requires_approval else 'No' }}</td>
+<td>{{ status_badge('Active' if a.is_active else 'Cancelled') }}</td>
+<td class="right nowrap"><button class="btn btn-ghost btn-sm" onclick='editA({{ {"id":a.id,"name":a.name,"description":a.description or "","icon":a.icon,"capacity":a.capacity,"open_hour":a.open_hour,"close_hour":a.close_hour,"slot_minutes":a.slot_minutes,"fee":a.fee,"requires_approval":a.requires_approval}|tojson }})'>Edit</button>
+<form method="post" style="display:inline"><input type="hidden" name="amenity_id" value="{{ a.id }}"><button name="action" value="toggle" class="btn btn-ghost btn-sm">{{ 'Disable' if a.is_active else 'Enable' }}</button></form></td></tr>
+{% else %}<tr><td colspan="8">{{ empty('No amenities yet.', 'pool') }}</td></tr>{% endfor %}</tbody></table></div>
+<div class="card table-wrap"><div class="card-head"><h2>Upcoming bookings</h2></div><table class="t"><thead><tr><th>Date</th><th>Slot</th><th>Amenity</th><th>Flat</th><th>Status</th><th></th></tr></thead><tbody>
+{% for b in upcoming %}<tr><td class="nowrap">{{ b.day|d }}</td><td class="nowrap">{{ b.slot_label }}</td><td>{{ b.amenity.name }}</td><td>{{ b.flat.label }}</td><td>{{ status_badge(b.status) }}</td>
+<td class="right"><form method="post" action="{{ url_for('amenities.cancel', booking_id=b.id) }}" onsubmit="return confirm('Cancel this booking?')"><button class="btn btn-danger btn-sm">Cancel</button></form></td></tr>
+{% else %}<tr><td colspan="6">{{ empty('No upcoming bookings.', 'calendar') }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}
+{% block modals %}
+<div class="modal" id="m-am"><div class="modal-box"><div class="card-head"><h2 id="am-title">Amenity</h2><button class="icon-btn" onclick="closeModal('m-am')">{{ icon('x') }}</button></div>
+<form method="post" class="card-body" id="am-form"><input type="hidden" name="amenity_id">
+  <div class="row"><div class="field" style="flex:2"><label>Name</label><input type="text" name="name" required></div>
+    <div class="field"><label>Icon</label><select name="icon">{% for i in ['pool','dumbbell','shuttle','dice','party','star'] %}<option>{{ i }}</option>{% endfor %}</select></div></div>
+  <div class="field"><label>Description / rules</label><input type="text" name="description"></div>
+  <div class="row"><div class="field"><label>Opens (hour)</label><input type="number" name="open_hour" min="0" max="23" value="6"></div><div class="field"><label>Closes (hour)</label><input type="number" name="close_hour" min="1" max="24" value="22"></div>
+    <div class="field"><label>Slot (min)</label><input type="number" name="slot_minutes" min="15" step="15" value="60"></div></div>
+  <div class="row"><div class="field"><label>Bookings per slot</label><input type="number" name="capacity" min="1" value="1"></div><div class="field"><label>Fee (₹)</label><input type="number" name="fee" step="0.01" min="0" value="0"></div></div>
+  <div class="field"><label class="check"><input type="checkbox" name="requires_approval"> Bookings need committee approval</label></div>
+  <button class="btn btn-primary">Save</button></form></div></div>
+{% endblock %}
+{% block scripts %}<script>
+function editA(a){const f=document.getElementById('am-form');f.amenity_id.value=a.id||'';f.name.value=a.name||'';f.description.value=a.description||'';f.icon.value=a.icon||'star';
+f.open_hour.value=a.open_hour??6;f.close_hour.value=a.close_hour??22;f.slot_minutes.value=a.slot_minutes||60;f.capacity.value=a.capacity||1;f.fee.value=a.fee||0;f.requires_approval.checked=!!a.requires_approval;
+document.getElementById('am-title').textContent=a.id?'Edit amenity':'Add amenity';openModal('m-am');}
+</script>{% endblock %}

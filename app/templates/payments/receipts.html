@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, status_badge, empty %}{% block title %}Receipts{% endblock %}
+{% block content %}
+<div class="crumbs">Accounts / Receipts</div>
+<div class="page-head"><div><h1>Payments & receipts</h1><p>Flat {{ m.flat.label }}</p></div><a class="btn btn-ghost" href="{{ url_for('payments.dues') }}">{{ icon('rupee') }} Pending dues</a></div>
+<div class="card table-wrap"><table class="t"><thead><tr><th>Receipt</th><th>For</th><th>Paid on</th><th>Method</th><th class="right">Amount</th><th>Status</th><th></th></tr></thead><tbody>
+{% for p in items %}
+<tr><td class="nowrap"><b>{{ p.receipt_no or '—' }}</b></td><td>{{ p.invoice.title if p.invoice else (p.reference or 'Advance') }}</td><td class="nowrap">{{ p.paid_on|d }}</td>
+<td>{{ p.method }}{% if p.reference and p.invoice %}<div class="muted small">{{ p.reference }}</div>{% endif %}</td><td class="right nowrap"><b>{{ p.amount|money }}</b></td><td>{{ status_badge(p.status) }}</td>
+<td class="right">{% if p.status == 'Verified' %}<a class="btn btn-ghost btn-sm" href="{{ url_for('payments.receipt', payment_id=p.id) }}">{{ icon('receipt') }} View</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7">{{ empty('No payments yet.', 'receipt') }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, empty %}
+{% block title %}Documents{% endblock %}
+{% block content %}
+<div class="crumbs">Communications / Documents{% if folder %} / {{ folder.name }}{% endif %}</div>
+<div class="page-head">
+  <div><h1>Documents</h1><p>By-laws, minutes, agreements and your own files, kept safe.</p></div>
+  {% if can_write %}<div class="actions">
+    {% if not folder %}<button class="btn btn-ghost" onclick="openModal('m-folder')">{{ icon('folder') }} New folder</button>{% endif %}
+    <button class="btn btn-accent" onclick="openModal('m-upload')">{{ icon('upload') }} Upload document</button>
+  </div>{% endif %}
+</div>
+
+<div class="tabs">{% for k, v in scopes.items() %}<a class="{% if k == scope %}on{% endif %}" href="{{ url_for('comms.documents', tab=k) }}">{{ v }}<span class="count">{{ counts[k] }}</span></a>{% endfor %}</div>
+
+<form class="filters" method="get">
+  <input type="hidden" name="tab" value="{{ scope }}">{% if folder %}<input type="hidden" name="folder" value="{{ folder.id }}">{% endif %}
+  <div class="field"><label>Item type</label><select name="type">{% for k, v in [('all','All items'),('folders','Folders'),('documents','Documents')] %}<option value="{{ k }}" {% if k == item_type %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+  <div class="field" style="flex:1"><label>Search</label><input type="search" name="q" value="{{ q }}" placeholder="Search by name"></div>
+  <button class="btn btn-primary">Search</button>
+</form>
+
+<div class="card">
+  {% if folder %}<div class="list-item"><a href="{{ url_for('comms.documents', tab=scope) }}">{{ icon('back') }} Back to all</a></div>{% endif %}
+  {% for f in folders %}
+  <a class="list-item" href="{{ url_for('comms.documents', tab=scope, folder=f.id) }}" style="color:inherit;text-decoration:none">
+    <span class="vic" style="background:var(--brand-soft);color:var(--brand-2)">{{ icon('folder') }}</span>
+    <div style="flex:1"><b>{{ f.name }}</b><div class="muted small">Folder · created {{ f.created_at|d }}</div></div>{{ icon('chev') }}</a>
+  {% endfor %}
+  {% for d in docs %}
+  <div class="list-item">
+    <span class="vic" style="background:var(--grey-soft);color:var(--ink-2)">{{ icon('file') }}</span>
+    <div style="flex:1;min-width:0"><b>{{ d.title }}</b><div class="muted small">{{ d.filename }} · {{ (d.size / 1024)|round(1) }} KB · {{ d.owner.name if d.owner else '' }} · {{ d.created_at|d }}{% if d.folder and not folder %} · in {{ d.folder.name }}{% endif %}</div></div>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('comms.download_document', doc_id=d.id) }}">{{ icon('download') }} Download</a>
+    {% if d.owner_id == current_user.id or m.is_admin %}<form method="post" action="{{ url_for('comms.delete_document', doc_id=d.id) }}" onsubmit="return confirm('Delete this document?')"><button class="btn btn-danger btn-sm">{{ icon('trash') }}</button></form>{% endif %}
+  </div>
+  {% endfor %}
+  {% if not folders and not docs %}{{ empty('No files here yet.', 'folder') }}{% endif %}
+</div>
+{% if scope == 'society' and not m.is_admin %}<p class="muted small" style="margin-top:10px">Only the committee can add society documents.</p>{% endif %}
+{% endblock %}
+{% block modals %}
+<div class="modal" id="m-folder"><div class="modal-box"><div class="card-head"><h2>New folder</h2><button class="icon-btn" onclick="closeModal('m-folder')">{{ icon('x') }}</button></div>
+  <form method="post" action="{{ url_for('comms.new_folder') }}" class="card-body"><input type="hidden" name="scope" value="{{ scope }}">
+    <div class="field"><label>Folder name</label><input type="text" name="name" required></div><button class="btn btn-primary">Create folder</button></form></div></div>
+<div class="modal" id="m-upload"><div class="modal-box"><div class="card-head"><h2>Upload to {{ scopes[scope] }}</h2><button class="icon-btn" onclick="closeModal('m-upload')">{{ icon('x') }}</button></div>
+  <form method="post" enctype="multipart/form-data" action="{{ url_for('comms.upload_document') }}" class="card-body"><input type="hidden" name="scope" value="{{ scope }}">
+    <div class="field"><label>Title</label><input type="text" name="title" placeholder="e.g. Sale deed"></div>
+    <div class="field"><label>Folder</label><select name="folder_id"><option value="">— None —</option>{% for f in all_folders %}<option value="{{ f.id }}" {% if folder and folder.id == f.id %}selected{% endif %}>{{ f.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label>File (PDF, image, Office, CSV · max 20 MB)</label><input type="file" name="file" required></div>
+    <button class="btn btn-primary">Upload</button></form></div></div>
+{% endblock %}

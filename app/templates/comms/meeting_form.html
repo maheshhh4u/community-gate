@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}New event{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('comms.meetings') }}">Events & Meetings</a> / New</div>
+<div class="page-head"><div><h1>New event or meeting</h1><p>{% if not m.is_admin %}The committee will approve it before it's shown to everyone.{% endif %}</p></div></div>
+<form method="post" class="card card-pad" style="max-width:720px">
+  <div class="field"><label>Title</label><input type="text" name="title" required></div>
+  <div class="row"><div class="field"><label>Date & time</label><input type="datetime-local" name="starts_at" required></div>
+    <div class="field"><label>Venue</label><input type="text" name="venue" placeholder="Clubhouse"></div></div>
+  <div class="field"><label>Details</label><textarea name="description" rows="6"></textarea></div>
+  <div class="actions"><button class="btn btn-primary">Save</button><a class="btn btn-ghost" href="{{ url_for('comms.meetings') }}">Cancel</a></div>
+</form>
+{% endblock %}

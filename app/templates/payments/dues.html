@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, status_badge, empty %}
+{% block title %}Society dues{% endblock %}
+{% block content %}
+<div class="crumbs">Accounts / Society dues</div>
+<div class="page-head"><div><h1>Society dues</h1><p>Flat {{ m.flat.label }}</p></div>
+  <div class="actions"><a class="btn btn-ghost" href="{{ url_for('payments.receipts') }}">{{ icon('receipt') }} Receipts</a><a class="btn btn-ghost" href="{{ url_for('payments.statement') }}">{{ icon('book') }} Statement</a></div></div>
+
+<form method="post" action="{{ url_for('payments.checkout') }}" id="payform">
+<div class="hero-due" style="margin-bottom:18px">
+  <div><div class="muted small">Total due · {{ summary.count }} invoice{{ '' if summary.count == 1 else 's' }}</div><div class="amt">{{ summary.total|money }}</div>
+    <div class="muted small">Overdue {{ summary.overdue|money }} · Advance {{ summary.advance|money }} · Deposit {{ summary.deposit|money }}</div></div>
+  <div style="text-align:right"><button class="btn btn-accent" id="paybtn" disabled>Pay selected · <span id="seltotal">₹0.00</span></button><div class="muted small" style="margin-top:6px">UPI · Cards · Net banking</div></div>
+</div>
+
+<div class="card">
+  <div class="card-head"><h2>Pending invoices</h2>{% if pending %}<label class="check small"><input type="checkbox" id="all" onchange="document.querySelectorAll('.inv:not([disabled])').forEach(c=>c.checked=this.checked);calc()"> Select all</label>{% endif %}</div>
+  {% for i in pending %}
+  <div class="invoice">
+    <input type="checkbox" class="inv check" name="invoice" value="{{ i.id }}" data-amt="{{ i.amount }}" onchange="calc()" {% if i.status != 'Unpaid' %}disabled{% endif %} style="width:18px;height:18px;accent-color:var(--brand-2)">
+    <div class="amt">{{ i.amount|money }}</div>
+    <div style="flex:1;min-width:0"><b>{{ i.title }}</b>
+      <div class="small">{% if i.status == 'Pending Verification' %}{{ status_badge('Pending Verification') }} <span class="muted">You reported this as paid; waiting for committee.</span>
+        {% elif i.is_overdue %}<span style="color:var(--bad);font-weight:600">{{ icon('alert') }} Overdue since {{ i.due_on|d }}</span>{% else %}<span class="muted">Due {{ i.due_on|d }}</span>{% endif %}</div></div>
+    {% if i.status == 'Unpaid' %}<button type="button" class="btn btn-ghost btn-sm" onclick="markPaid({{ i.id }}, '{{ i.title|e }}', '{{ i.amount|money }}')">{{ icon('check') }} I've paid offline</button>{% endif %}
+  </div>
+  {% else %}{{ empty('No pending dues. You are all settled!', 'check') }}{% endfor %}
+</div>
+</form>
+{% endblock %}
+{% block modals %}
+<div class="modal" id="m-paid"><div class="modal-box"><div class="card-head"><h2>Report an offline payment</h2><button class="icon-btn" onclick="closeModal('m-paid')">{{ icon('x') }}</button></div>
+  <form method="post" id="paidform" class="card-body">
+    <p class="muted" id="paidtext"></p>
+    <div class="row"><div class="field"><label>Paid via</label><select name="method">{% for x in methods %}<option>{{ x }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Paid on</label><input type="date" name="paid_on" value="{{ now.date().isoformat() }}"></div></div>
+    <div class="field"><label>Reference (UTR / cheque no.)</label><input type="text" name="reference" maxlength="80"></div>
+    <button class="btn btn-primary">Submit for verification</button></form></div></div>
+{% endblock %}
+{% block scripts %}<script>
+function calc(){let t=0,n=0;document.querySelectorAll('.inv:checked').forEach(c=>{t+=parseFloat(c.dataset.amt);n++});
+ document.getElementById('seltotal').textContent='₹'+t.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});document.getElementById('paybtn').disabled=!n;}
+function markPaid(id,title,amt){document.getElementById('paidform').action='{{ url_for("payments.mark_paid", invoice_id=0) }}'.replace('/0/','/'+id+'/');document.getElementById('paidtext').textContent=title+' · '+amt;openModal('m-paid');}
+</script>{% endblock %}

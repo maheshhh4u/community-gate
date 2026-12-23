@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}{% block title %}Checkout{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('payments.dues') }}">Society dues</a> / Checkout</div>
+<div class="page-head"><div><h1>Review payment</h1><p>Flat {{ m.flat.label }}</p></div></div>
+<form method="post" action="{{ url_for('payments.pay') }}" class="grid g3">
+  <div class="card span2">
+    <div class="card-head"><h2>Invoices</h2></div>
+    {% for i in invs %}<input type="hidden" name="invoice" value="{{ i.id }}"><div class="invoice"><div style="flex:1"><b>{{ i.title }}</b><div class="muted small">Due {{ i.due_on|d }}</div></div><div class="amt right">{{ i.amount|money }}</div></div>{% endfor %}
+  </div>
+  <div class="card card-pad">
+    <div class="kv"><span>Subtotal</span><b>{{ total|money }}</b></div>
+    {% if advance > 0 %}<div class="kv"><label class="check" style="margin:0"><input type="checkbox" name="use_advance" checked> Use advance ({{ advance|money }})</label></div>{% endif %}
+    <div class="kv"><span>Convenience fee</span><span>₹0.00</span></div>
+    <button class="btn btn-accent" style="width:100%;justify-content:center;margin-top:16px;padding:12px">{{ icon('lock') }} Pay {{ total|money }}</button>
+    <p class="muted small" style="margin-top:12px">Demo mode: payments are simulated and no money is charged. Connect a payment gateway in <code>views/payments.py → pay()</code> before going live.</p>
+  </div>
+</form>
+{% endblock %}

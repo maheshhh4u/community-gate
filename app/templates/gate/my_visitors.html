@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, status_badge, empty %}
+{% block title %}My visitors{% endblock %}
+{% block content %}
+<div class="crumbs">Gate / My visitors</div>
+<div class="page-head"><div><h1>My visitors</h1><p>Approve people at the gate and pre-approve guests for {{ m.flat.label }}.</p></div></div>
+
+{% for v in waiting %}
+<div class="card pulse" style="margin-bottom:14px;border-color:var(--accent)">
+  <div class="visitor"><span class="vic">{{ icon('door') }}</span>
+    <div class="who"><b>{{ v.name }}</b> is at the gate <span class="badge b-accent">{{ v.kind }}</span><div class="muted small">{{ v.created_at|dt }}{% if v.phone %} · {{ v.phone }}{% endif %}{% if v.vehicle %} · {{ v.vehicle }}{% endif %}</div></div>
+    <form method="post" action="{{ url_for('gate.visitor_action', vid=v.id, action='deny') }}"><button class="btn btn-danger">Deny</button></form>
+    <form method="post" action="{{ url_for('gate.visitor_action', vid=v.id, action='approve') }}"><button class="btn btn-ok">Approve</button></form>
+  </div>
+</div>
+{% endfor %}
+
+<div class="grid g3">
+  <div class="stack">
+    <form method="post" class="card card-pad">
+      <h2 style="margin-bottom:4px">{{ icon('key') }} Pre-approve a guest</h2>
+      <p class="muted small" style="margin:0 0 12px">You'll get a 6-digit code. The guest shows it at the gate and walks in.</p>
+      <div class="field"><label>Guest name</label><input type="text" name="name" required></div>
+      <div class="row"><div class="field"><label>Type</label><select name="kind">{% for t in types %}<option>{{ t }}</option>{% endfor %}</select></div>
+        <div class="field"><label>Date</label><input type="date" name="day" value="{{ today.isoformat() }}" min="{{ today.isoformat() }}"></div></div>
+      <div class="field"><label>Phone (optional)</label><input type="tel" name="phone"></div>
+      <button class="btn btn-accent">Generate entry code</button>
+    </form>
+    <div class="card">
+      <div class="card-head"><h2>Expected guests</h2></div>
+      {% for v in expected %}
+      <div class="visitor"><div class="who"><b>{{ v.name }}</b><div class="muted small">{{ v.kind }} · {{ v.expected_on|d }}</div><div class="big-code">{{ v.passcode }}</div></div>
+        <form method="post" action="{{ url_for('gate.visitor_action', vid=v.id, action='cancel') }}"><button class="btn btn-ghost btn-sm">Cancel</button></form></div>
+      {% else %}{{ empty('No expected guests.', 'key') }}{% endfor %}
+    </div>
+  </div>
+  <div class="card span2 table-wrap">
+    <div class="card-head"><h2>Visitor history</h2></div>
+    <table class="t"><thead><tr><th>Visitor</th><th>Type</th><th>Arrived</th><th>In</th><th>Out</th><th>Status</th></tr></thead><tbody>
+    {% for v in history %}<tr><td><b>{{ v.name }}</b>{% if v.phone %}<div class="muted small">{{ v.phone }}</div>{% endif %}</td><td>{{ v.kind }}</td><td class="nowrap">{{ v.created_at|dt }}</td>
+      <td>{{ v.entry_at.strftime('%I:%M %p') if v.entry_at else '–' }}</td><td>{{ v.exit_at.strftime('%I:%M %p') if v.exit_at else '–' }}</td><td>{{ status_badge(v.status) }}</td></tr>
+    {% else %}<tr><td colspan="6">{{ empty('No visitors yet.', 'door') }}</td></tr>{% endfor %}</tbody></table>
+  </div>
+</div>
+{% endblock %}

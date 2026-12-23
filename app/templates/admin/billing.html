@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, status_badge, pager, empty %}{% block title %}Billing{% endblock %}
+{% block content %}
+<div class="crumbs">Administration / Billing</div>
+<div class="page-head"><div><h1>Billing</h1><p>Raise maintenance and other charges; track who has paid.</p></div>
+  <div class="actions"><button class="btn btn-ghost" onclick="openModal('m-single')">{{ icon('plus') }} Single invoice</button><button class="btn btn-accent" onclick="openModal('m-bulk')">{{ icon('invoice') }} Generate for all flats</button></div></div>
+<div class="grid g3">
+<div class="span2">
+  <div class="tabs">{% for s in ['Unpaid','Overdue','Pending Verification','Paid','All'] %}<a class="{% if s == status %}on{% endif %}" href="{{ url_for('admin.billing', status=s) }}">{{ s }}</a>{% endfor %}</div>
+  <div class="card table-wrap"><table class="t"><thead><tr><th>Flat</th><th>Invoice</th><th>Due</th><th class="right">Amount</th><th>Status</th><th></th></tr></thead><tbody>
+  {% for i in page.items %}<tr><td class="nowrap"><b>{{ i.flat.label }}</b></td><td>{{ i.title }}</td><td class="nowrap">{{ i.due_on|d }}</td><td class="right nowrap">{{ i.amount|money }}</td>
+    <td>{{ status_badge('Overdue' if i.is_overdue and i.status == 'Unpaid' else i.status) }}</td>
+    <td class="right">{% if i.status == 'Unpaid' %}<form method="post" onsubmit="return confirm('Delete this invoice?')"><input type="hidden" name="action" value="delete"><input type="hidden" name="invoice_id" value="{{ i.id }}"><button class="btn btn-sm btn-ghost">{{ icon('trash') }}</button></form>{% endif %}</td></tr>
+  {% else %}<tr><td colspan="6">{{ empty('No invoices here.', 'invoice') }}</td></tr>{% endfor %}</tbody></table></div>
+  {{ pager(page, 'admin.billing') }}
+</div>
+<div class="card"><div class="card-head"><h2>Top defaulters</h2></div>
+  {% for f, amt in defaulters %}<div class="list-item"><b style="flex:1">{{ f.label }}</b><span style="color:var(--bad);font-weight:700">{{ amt|money }}</span></div>
+  {% else %}{{ empty('No overdue flats.', 'check') }}{% endfor %}</div>
+</div>
+{% endblock %}
+{% block modals %}
+<div class="modal" id="m-bulk"><div class="modal-box"><div class="card-head"><h2>Generate invoices</h2><button class="icon-btn" onclick="closeModal('m-bulk')">{{ icon('x') }}</button></div>
+<form method="post" class="card-body"><input type="hidden" name="action" value="bulk">
+  <div class="field"><label>Title</label><input type="text" name="title" required placeholder="Maintenance Charges – Jan'27 & Feb'27"></div>
+  <div class="row"><div class="field"><label>Charge by</label><select name="mode"><option value="fixed">Fixed amount per flat</option><option value="sqft">Rate per sq ft</option></select></div>
+    <div class="field"><label>Amount / rate (₹)</label><input type="number" name="rate" step="0.01" min="0" required></div></div>
+  <div class="row"><div class="field"><label>Due date</label><input type="date" name="due_on" required></div>
+    <div class="field"><label>Blocks</label><select name="block_id"><option value="">All blocks</option>{% for b in blocks %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></div></div>
+  <button class="btn btn-primary">Generate & notify residents</button></form></div></div>
+<div class="modal" id="m-single"><div class="modal-box"><div class="card-head"><h2>Single invoice</h2><button class="icon-btn" onclick="closeModal('m-single')">{{ icon('x') }}</button></div>
+<form method="post" class="card-body"><input type="hidden" name="action" value="single">
+  <div class="field"><label>Flat</label><select name="flat_id" required>{% for f in flats %}<option value="{{ f.id }}">{{ f.label }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Title</label><input type="text" name="title" required placeholder="Party hall booking / penalty / water"></div>
+  <div class="row"><div class="field"><label>Amount (₹)</label><input type="number" name="amount" step="0.01" min="0" required></div><div class="field"><label>Due date</label><input type="date" name="due_on" required></div></div>
+  <button class="btn btn-primary">Add invoice</button></form></div></div>
+{% endblock %}

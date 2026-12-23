@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Import result{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>New accounts created</h1><p>Share these temporary passwords privately. They won't be shown again.</p></div><a class="btn btn-primary" href="{{ url_for('admin.residents') }}">Done</a></div>
+<div class="card table-wrap"><table class="t"><thead><tr><th>Email</th><th>Temporary password</th></tr></thead><tbody>
+{% for e, p in creds %}<tr><td>{{ e }}</td><td><code>{{ p }}</code></td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

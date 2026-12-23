@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Profile</h1><p>Your details and password.</p></div></div>
+<div class="grid g2">
+<form method="post" class="card card-pad">
+  <div class="field"><label>Name</label><input type="text" name="name" value="{{ current_user.name }}" required></div>
+  <div class="field"><label>Email</label><input type="email" value="{{ current_user.email }}" disabled></div>
+  <div class="field"><label>Phone</label><input type="tel" name="phone" value="{{ current_user.phone or '' }}"></div>
+  <h3 style="margin:20px 0 10px">Change password</h3>
+  <div class="field"><label>Current password</label><input type="password" name="current_password"></div>
+  <div class="field"><label>New password (min 8 characters)</label><input type="password" name="new_password"></div>
+  <button class="btn btn-primary">Save changes</button>
+</form>
+<div class="card">
+  <div class="card-head"><h2>Your memberships</h2></div>
+  {% for ms in current_user.memberships %}
+  <div class="list-item"><div style="flex:1"><b>{{ ms.society.name }}</b><div class="muted small">{% if ms.flat %}Flat {{ ms.flat.label }} · {% endif %}<span style="text-transform:capitalize">{{ ms.role }}</span> · since {{ ms.since|d }}</div></div>
+    {% if ms.id != m.id %}<a class="btn btn-ghost btn-sm" href="{{ url_for('auth.switch', mid=ms.id) }}">Switch</a>{% else %}<span class="badge b-ok">Current</span>{% endif %}</div>
+  {% endfor %}
+</div>
+</div>
+{% endblock %}

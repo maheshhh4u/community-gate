@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, status_badge, empty %}
+{% block title %}My bookings{% endblock %}
+{% block content %}
+<div class="crumbs">Amenities / My bookings</div>
+<div class="page-head"><div><h1>My bookings</h1><p>Your flat's amenity bookings.</p></div>
+  {% if m.flat %}<a class="btn btn-accent" href="{{ url_for('amenities.index') }}">{{ icon('plus') }} New booking</a>{% endif %}</div>
+{% if blocked %}<div class="flash error">{{ icon('lock') }} New bookings are paused until overdue dues are cleared. <a href="{{ url_for('payments.dues') }}" style="margin-left:6px">Pay now</a></div>{% endif %}
+<div class="card table-wrap">
+<table class="t"><thead><tr><th>Amenity</th><th>Date</th><th>Slot</th><th>People</th><th>Status</th><th></th></tr></thead><tbody>
+{% for b in items %}
+<tr><td><b>{{ b.amenity.name }}</b>{% if b.note %}<div class="muted small">{{ b.note }}</div>{% endif %}</td><td class="nowrap">{{ b.day|d }}</td><td class="nowrap">{{ b.slot_label }}</td><td>{{ b.guests }}</td><td>{{ status_badge(b.status) }}</td>
+<td class="right">{% if b.status in ('Confirmed','Pending') and b.day >= today %}<form method="post" action="{{ url_for('amenities.cancel', booking_id=b.id) }}" onsubmit="return confirm('Cancel this booking?')"><button class="btn btn-danger btn-sm">Cancel</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6">{{ empty('No bookings yet.', 'calendar') }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

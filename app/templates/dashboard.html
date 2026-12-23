@@ -1,0 +1,124 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, status_badge, empty %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="crumbs">{{ now.strftime('%A, %d %B %Y') }}</div>
+    <h1>Hello, {{ current_user.name.split()[0] }}</h1>
+    <p>{% if m.is_admin %}Here's how {{ m.society.name }} is doing today.{% else %}Here's what's happening at {{ m.society.name }}.{% endif %}</p></div>
+  <div class="actions">
+    {% if m.flat %}<a class="btn btn-ghost" href="{{ url_for('gate.my_visitors') }}">{{ icon('key') }} Pre-approve guest</a>
+    <a class="btn btn-accent" href="{{ url_for('helpdesk.new_ticket') }}">{{ icon('plus') }} Raise a complaint</a>{% endif %}
+  </div>
+</div>
+
+{% for v in waiting_mine %}
+<div class="card pulse" style="margin-bottom:16px;border-color:var(--accent)">
+  <div class="visitor"><span class="vic">{{ icon('door') }}</span>
+    <div class="who"><b>{{ v.name }}</b> is waiting at the gate <span class="badge b-accent">{{ v.kind }}</span><div class="muted small">Logged {{ v.created_at|dt }}{% if v.phone %} · {{ v.phone }}{% endif %}</div></div>
+    <form method="post" action="{{ url_for('gate.visitor_action', vid=v.id, action='deny') }}"><button class="btn btn-danger btn-sm">Deny</button></form>
+    <form method="post" action="{{ url_for('gate.visitor_action', vid=v.id, action='approve') }}"><button class="btn btn-ok btn-sm">Approve entry</button></form>
+  </div>
+</div>
+{% endfor %}
+
+{% if admin_stats %}
+<div class="grid g4" style="margin-bottom:18px">
+  <div class="card stat"><span class="ic">{{ icon('rupee') }}</span><div class="k">Outstanding dues</div><div class="v">{{ admin_stats.outstanding|money }}</div><div class="muted small">{{ admin_stats.defaulters }} flats overdue</div></div>
+  <div class="card stat"><span class="ic">{{ icon('check') }}</span><div class="k">Collected this month</div><div class="v">{{ admin_stats.collected|money }}</div><div class="muted small">verified payments</div></div>
+  <div class="card stat"><span class="ic">{{ icon('wrench') }}</span><div class="k">Open complaints</div><div class="v">{{ admin_stats.open_tickets }}</div><div class="muted small"><a href="{{ url_for('helpdesk.tickets', status='Active') }}">View active</a></div></div>
+  <div class="card stat"><span class="ic">{{ icon('users') }}</span><div class="k">Flats · residents</div><div class="v">{{ admin_stats.flats }} · {{ admin_stats.residents }}</div><div class="muted small">{{ admin_stats.visitors_today }} visitors today</div></div>
+</div>
+{% endif %}
+
+<div class="grid g3">
+  <div class="card span2">
+    <div class="card-head">
+      <div><h2>Helpdesk</h2><div class="muted small">{% if m.is_admin %}All society tickets{% else %}Your flat's tickets{% endif %} by category</div></div>
+      <form method="get" class="row" style="gap:8px">
+        <select name="days" onchange="this.form.submit()" style="width:auto">{% for k, v in durations.items() %}<option value="{{ k }}" {% if k == days %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+        <a class="icon-btn" href="{{ url_for('main.home', days=days) }}" title="Refresh">{{ icon('refresh') }}</a>
+      </form>
+    </div>
+    <div class="card-body">
+      {% if chart %}
+      <div class="hchart">
+        {% for r in chart %}
+        <div class="hrow"><div class="lbl">{{ r.category }}</div>
+          <div class="hbar" style="width:{{ (r.total / chart_max * 100)|round(1) }}%">
+            {% for st, c in r.segments %}<span class="s-{{ st|replace(' ', '') }}" style="flex:{{ c }}" title="{{ st }}: {{ c }}"></span>{% endfor %}
+          </div><div class="n">{{ r.total }}</div></div>
+        {% endfor %}
+      </div>
+      <div class="legend">{% for st in statuses %}<span><i class="s-{{ st|replace(' ', '') }}"></i>{{ st }}</span>{% endfor %}</div>
+      {% else %}{{ empty('No tickets in this period.', 'wrench') }}{% endif %}
+      <div class="row" style="justify-content:space-between;margin-top:16px">
+        <span class="muted small">Last refreshed {{ refreshed.strftime('%I:%M %p') }}</span>
+        <a href="{{ url_for('helpdesk.tickets') }}">View all tickets →</a>
+      </div>
+    </div>
+  </div>
+
+  {% if dues %}
+  <div class="card">
+    <div class="card-head"><h2>Accounts</h2><a class="small" href="{{ url_for('payments.dues') }}">Pay now →</a></div>
+    <div class="card-body">
+      <div class="kv"><span>Total dues</span><b>{{ dues.total|money }}</b></div>
+      <div class="kv"><span>Overdue</span><b style="{% if dues.overdue %}color:var(--bad){% endif %}">{{ dues.overdue|money }}</b></div>
+      <div class="kv"><span>Advance balance</span><b>{{ dues.advance|money }}</b></div>
+      <div style="margin-top:12px">
+        <a class="linkrow" href="{{ url_for('payments.dues') }}">Dues statement {{ icon('chev') }}</a>
+        <a class="linkrow" href="{{ url_for('payments.statement') }}">Account statement {{ icon('chev') }}</a>
+        <a class="linkrow" href="{{ url_for('payments.receipts') }}">Receipts {{ icon('chev') }}</a>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="card">
+    <div class="card-head"><h2>Quick actions</h2></div>
+    <div class="card-body">
+      <a class="linkrow" href="{{ url_for('admin.billing') }}">Generate invoices {{ icon('chev') }}</a>
+      <a class="linkrow" href="{{ url_for('admin.payments') }}">Verify payments {{ icon('chev') }}</a>
+      <a class="linkrow" href="{{ url_for('admin.approvals') }}">Approvals {{ icon('chev') }}</a>
+      <a class="linkrow" href="{{ url_for('admin.residents') }}">Add residents {{ icon('chev') }}</a>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="card-head"><h2>Notices & posts</h2><a class="small" href="{{ url_for('comms.posts') }}">All →</a></div>
+    {% for p in notices %}
+      <a class="list-item" href="{{ url_for('comms.view_post', post_id=p.id) }}" style="color:inherit;text-decoration:none">
+        <span>{{ icon('megaphone' if p.is_notice else 'chat') }}</span>
+        <div style="min-width:0"><b class="clamp" style="-webkit-line-clamp:2">{{ p.title }}</b><div class="muted small">{% if p.is_notice %}<span class="badge b-accent">Notice</span> {% endif %}{{ p.created_at|d }}</div></div></a>
+    {% else %}{{ empty('Nothing posted yet.') }}{% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Coming up</h2><a class="small" href="{{ url_for('comms.meetings') }}">Events →</a></div>
+    {% for mt in meetings %}
+      <a class="list-item" href="{{ url_for('comms.view_meeting', meeting_id=mt.id) }}" style="color:inherit;text-decoration:none">
+        <span>{{ icon('calendar') }}</span><div><b>{{ mt.title }}</b><div class="muted small">{{ mt.starts_at|dt }} · {{ mt.venue }}</div></div></a>
+    {% endfor %}
+    {% for b in bookings %}
+      <div class="list-item"><span>{{ icon('pool') }}</span><div><b>{{ b.amenity.name }}</b><div class="muted small">{{ b.day|d }}, {{ b.slot_label }} · {{ status_badge(b.status) }}</div></div></div>
+    {% endfor %}
+    {% if not meetings and not bookings %}{{ empty('No upcoming events or bookings.', 'calendar') }}{% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>{% if m.flat %}Today at your door{% else %}Open polls{% endif %}</h2>
+      <a class="small" href="{{ url_for('gate.my_visitors') if m.flat else url_for('comms.polls') }}">More →</a></div>
+    {% if m.flat %}
+      {% for v in visitors_today %}
+        <div class="list-item"><span>{{ icon('truck' if v.kind == 'Delivery' else 'car' if v.kind == 'Cab' else 'user') }}</span>
+          <div style="flex:1"><b>{{ v.name }}</b><div class="muted small">{{ v.kind }} · {{ v.created_at.strftime('%I:%M %p') }}</div></div>{{ status_badge(v.status) }}</div>
+      {% else %}{% if not open_polls %}{{ empty('No visitors yet today.', 'door') }}{% endif %}{% endfor %}
+    {% endif %}
+    {% if not m.flat or not visitors_today %}
+      {% for p in open_polls %}
+        <a class="list-item" href="{{ url_for('comms.view_poll', poll_id=p.id) }}" style="color:inherit;text-decoration:none"><span>{{ icon('poll') }}</span><b>{{ p.question }}</b></a>
+      {% endfor %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, status_badge %}{% block title %}{{ mt.title }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('comms.meetings') }}">Events & Meetings</a> / Event</div>
+<div class="grid g3">
+<div class="card card-pad span2">
+  <div style="margin-bottom:8px">{{ status_badge(mt.status) }}</div>
+  <h1 style="font-size:22px">{{ mt.title }}</h1>
+  <div class="muted" style="margin:10px 0 16px">{{ icon('clock') }} {{ mt.starts_at|dt }} &nbsp; {{ icon('pin') }} {{ mt.venue or '—' }} &nbsp; {{ icon('user') }} {{ mt.creator.name if mt.creator else '' }}</div>
+  <div class="post-body">{{ mt.description }}</div>
+  {% if mt.minutes or m.is_admin %}
+  <h3 style="margin:22px 0 8px">Minutes</h3>
+  {% if m.is_admin %}<form method="post"><textarea name="minutes" rows="5" placeholder="Record decisions and action items…">{{ mt.minutes or '' }}</textarea><button class="btn btn-primary btn-sm" style="margin-top:8px">Save minutes</button></form>
+  {% else %}<div class="post-body">{{ mt.minutes }}</div>{% endif %}{% endif %}
+</div>
+<div class="card">
+  <div class="card-head"><h2>Attending?</h2></div>
+  <div class="card-body">
+    {% if mt.status == 'Approved' and mt.starts_at > now %}
+    <form method="post" class="actions">{% for a in ['Yes','Maybe','No'] %}<button name="answer" value="{{ a }}" class="btn {{ 'btn-primary' if mine and mine.answer == a else 'btn-ghost' }}">{{ a }}</button>{% endfor %}</form>
+    {% elif mt.status != 'Approved' %}<p class="muted">RSVP opens once the event is approved.</p>
+    {% else %}<p class="muted">This event has ended.</p>{% endif %}
+    <div style="margin-top:16px">{% for a, n in tally.items() %}<div class="kv"><span>{{ a }}</span><b>{{ n }}</b></div>{% endfor %}</div>
+  </div>
+</div>
+</div>
+{% endblock %}

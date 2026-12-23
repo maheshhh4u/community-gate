@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, empty %}{% block title %}Account statement{% endblock %}
+{% block content %}
+<div class="crumbs">Accounts / Statement</div>
+<div class="page-head"><div><h1>Account statement</h1><p>Flat {{ m.flat.label }} · all invoices and verified payments</p></div>
+  <button class="btn btn-ghost no-print" onclick="print()">{{ icon('print') }} Print</button></div>
+<div class="grid g3" style="margin-bottom:18px">
+  <div class="card stat"><div class="k">Closing balance</div><div class="v {% if balance > 0 %}bad{% endif %}">{{ balance|money }}</div><div class="muted small">{{ 'payable' if balance > 0 else 'settled' }}</div></div>
+  <div class="card stat"><div class="k">Overdue</div><div class="v">{{ summary.overdue|money }}</div></div>
+  <div class="card stat"><div class="k">Advance</div><div class="v">{{ summary.advance|money }}</div></div>
+</div>
+<div class="card table-wrap"><table class="t"><thead><tr><th>Date</th><th>Particulars</th><th>Ref</th><th class="right">Debit</th><th class="right">Credit</th><th class="right">Balance</th></tr></thead><tbody>
+{% for r in rows %}<tr><td class="nowrap">{{ r.date|d }}</td><td>{{ r.text }}</td><td class="muted small nowrap">{{ r.ref }}</td>
+<td class="right nowrap">{{ r.debit|money if r.debit else '' }}</td><td class="right nowrap" style="color:var(--ok)">{{ r.credit|money if r.credit else '' }}</td><td class="right nowrap"><b>{{ r.balance|money }}</b></td></tr>
+{% else %}<tr><td colspan="6">{{ empty('No transactions yet.', 'book') }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

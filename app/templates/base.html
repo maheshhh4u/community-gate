@@ -1,0 +1,121 @@
+{% from "_macros.html" import icon %}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Dashboard{% endblock %} · Community Gate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+{% block head %}{% endblock %}
+</head>
+<body>
+<div class="shell">
+  <aside class="side" id="side">
+    <div class="brand"><span class="brand-mark">{{ icon('shield') }}</span> Community Gate</div>
+    <div class="society-chip"><b>{{ m.society.name }}</b>{% if m.flat %}Flat {{ m.flat.label }} · {% endif %}<span style="text-transform:capitalize">{{ m.role }}</span></div>
+    {% set parent = {'comms.view_post':'comms.posts','comms.new_post':'comms.posts','comms.view_poll':'comms.polls','comms.new_poll':'comms.polls',
+      'comms.view_meeting':'comms.meetings','comms.new_meeting':'comms.meetings','comms.view_election':'comms.elections',
+      'comms.new_election':'comms.elections','helpdesk.new_ticket':'helpdesk.tickets','helpdesk.view_ticket':'helpdesk.tickets',
+      'amenities.book':'amenities.index','payments.checkout':'payments.dues','payments.receipt':'payments.receipts'} %}
+    {% set cur = parent.get(request.endpoint, request.endpoint) %}
+    {% for group, items in nav %}
+    <div class="nav-group">
+      <div class="nav-group-label">{{ group }}</div>
+      {% for label, ep, ic in items %}
+      <a class="nav-link {% if cur == ep %}active{% endif %}" href="{{ url_for(ep) }}">{{ icon(ic) }} {{ label }}
+        {% if ep == 'admin.approvals' and pending_approvals %}<span class="badge">{{ pending_approvals }}</span>{% endif %}
+        {% if ep == 'admin.payments' and pending_payments %}<span class="badge">{{ pending_payments }}</span>{% endif %}
+        {% if ep == 'gate.console' and waiting_visitors %}<span class="badge">{{ waiting_visitors }}</span>{% endif %}
+      </a>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    <div class="side-foot">Member since {{ m.since.strftime('%b %Y') }}</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" onclick="document.body.classList.toggle('nav-open')" aria-label="Menu">{{ icon('menu') }}</button>
+      <button class="search-btn" onclick="openPalette()">{{ icon('search') }} <span>Jump to a module…</span> <kbd>Ctrl K</kbd></button>
+      <div class="top-right">
+        <div class="menu" id="notes">
+          <button class="icon-btn" onclick="toggleMenu('notes')" aria-label="Notifications">{{ icon('bell') }}{% if unread %}<span class="dot">{{ unread }}</span>{% endif %}</button>
+          <div class="menu-pop" style="width:340px">
+            <div class="row" style="justify-content:space-between;padding:6px 8px 2px"><div class="label" style="padding:0">Notifications</div>
+              {% if unread %}<form method="post" action="{{ url_for('main.read_all') }}"><button class="btn btn-sm btn-ghost">Mark all read</button></form>{% endif %}</div>
+            {% for n in recent_notes %}
+              <a class="note-item {% if not n.is_read %}unread{% endif %}" href="{{ url_for('main.open_notification', nid=n.id) }}">
+                <span>{{ icon('bell') }}</span><span><span style="display:block">{{ n.text }}</span><small class="muted">{{ n.created_at|dt }}</small></span></a>
+            {% else %}<div class="muted small" style="padding:12px">You're all caught up.</div>{% endfor %}
+          </div>
+        </div>
+        <div class="menu" id="usermenu">
+          <button class="user-btn" onclick="toggleMenu('usermenu')">
+            <span class="avatar">{{ current_user.initials }}</span>
+            <span class="uname"><b style="font-size:13.5px">{{ current_user.name }}</b><small>{{ m.role }}{% if m.flat %} · {{ m.flat.label }}{% endif %}</small></span>
+            {{ icon('down') }}
+          </button>
+          <div class="menu-pop">
+            {% if current_user.memberships|length > 1 %}
+              <div class="label">Switch society / flat</div>
+              {% for ms in current_user.memberships %}
+                <a href="{{ url_for('auth.switch', mid=ms.id) }}">{% if ms.id == m.id %}✓ {% endif %}{{ ms.label }} <small class="muted" style="text-transform:capitalize">· {{ ms.role }}</small></a>
+              {% endfor %}
+              <div class="sep"></div>
+            {% endif %}
+            <a href="{{ url_for('auth.profile') }}">{{ icon('user') }} Profile & password</a>
+            <a href="{{ url_for('auth.logout') }}">{{ icon('logout') }} Sign out</a>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      {% with msgs = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in msgs %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<div class="modal" id="palette" onclick="if(event.target===this)closePalette()">
+  <div class="modal-box palette">
+    <input id="pal-input" type="search" placeholder="Search modules… (Esc to close)" autocomplete="off">
+    <ul id="pal-list"></ul>
+  </div>
+</div>
+{% block modals %}{% endblock %}
+
+<script>
+const MODULES = {{ palette|tojson }};
+let palSel = 0;
+function renderPalette(){
+  const q = document.getElementById('pal-input').value.toLowerCase().trim();
+  const items = MODULES.filter(x => !q || (x.label + ' ' + x.group).toLowerCase().includes(q));
+  palSel = Math.min(palSel, Math.max(items.length - 1, 0));
+  document.getElementById('pal-list').innerHTML = items.map((x, i) =>
+    `<li class="${i === palSel ? 'sel' : ''}"><a href="${x.url}">${x.label}<small>${x.group}</small></a></li>`).join('')
+    || '<li class="muted small" style="padding:12px">No module matches.</li>';
+}
+function openPalette(){ document.getElementById('palette').classList.add('open'); const i = document.getElementById('pal-input'); i.value=''; palSel=0; renderPalette(); setTimeout(()=>i.focus(), 10); }
+function closePalette(){ document.getElementById('palette').classList.remove('open'); }
+document.getElementById('pal-input').addEventListener('input', () => { palSel = 0; renderPalette(); });
+document.getElementById('pal-input').addEventListener('keydown', e => {
+  const links = document.querySelectorAll('#pal-list a');
+  if (e.key === 'ArrowDown'){ palSel = Math.min(palSel + 1, links.length - 1); renderPalette(); e.preventDefault(); }
+  if (e.key === 'ArrowUp'){ palSel = Math.max(palSel - 1, 0); renderPalette(); e.preventDefault(); }
+  if (e.key === 'Enter' && links[palSel]){ location.href = links[palSel].href; }
+});
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'){ e.preventDefault(); openPalette(); }
+  if (e.key === 'Escape'){ closePalette(); document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); }
+});
+function toggleMenu(id){ document.querySelectorAll('.menu').forEach(m => { if (m.id !== id) m.classList.remove('open'); }); document.getElementById(id).classList.toggle('open'); }
+document.addEventListener('click', e => { if (!e.target.closest('.menu')) document.querySelectorAll('.menu').forEach(m => m.classList.remove('open')); });
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

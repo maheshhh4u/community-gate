@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, empty %}{% block title %}Residents & flats{% endblock %}
+{% block content %}
+<div class="crumbs">Administration / Residents & flats</div>
+<div class="page-head"><div><h1>Residents & flats</h1><p>{{ flats|length }} flats shown</p></div>
+  <div class="actions"><button class="btn btn-ghost" onclick="openModal('m-import')">{{ icon('upload') }} Import CSV</button><button class="btn btn-ghost" onclick="openModal('m-flat')">{{ icon('home') }} Add flat</button><button class="btn btn-accent" onclick="openModal('m-add')">{{ icon('plus') }} Add member</button></div></div>
+<form class="filters" method="get"><div class="field" style="flex:1"><label>Search</label><input type="search" name="q" value="{{ q }}" placeholder="Flat, name or email"></div><button class="btn btn-primary">Search</button></form>
+<div class="card table-wrap"><table class="t"><thead><tr><th>Flat</th><th>Area</th><th>Members</th></tr></thead><tbody>
+{% for f in flats %}<tr><td class="nowrap"><b>{{ f.label }}</b></td><td class="nowrap">{{ f.area_sqft or '–' }} sq ft</td>
+<td>{% for ms in by_flat.get(f.id, []) %}<div class="row" style="gap:8px;align-items:center;margin-bottom:4px"><span>{{ ms.user.name }}</span><span class="muted small">{{ ms.user.email }}{% if ms.user.phone %} · {{ ms.user.phone }}{% endif %}</span><span class="badge b-brand" style="text-transform:capitalize">{{ ms.role }}</span>
+  {% if ms.user_id != current_user.id %}<form method="post" onsubmit="return confirm('Remove {{ ms.user.name }} from {{ f.label }}?')"><input type="hidden" name="action" value="remove"><input type="hidden" name="membership_id" value="{{ ms.id }}"><button class="btn btn-sm btn-ghost" title="Remove">{{ icon('x') }}</button></form>{% endif %}</div>
+  {% else %}<span class="muted small">Vacant</span>{% endfor %}</td></tr>
+{% else %}<tr><td colspan="3">{{ empty('No flats found.', 'home') }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% if staff %}<h2 style="margin:22px 0 10px">Staff</h2><div class="card">{% for ms in staff %}<div class="list-item"><span class="avatar">{{ ms.user.initials }}</span><div style="flex:1"><b>{{ ms.user.name }}</b><div class="muted small">{{ ms.user.email }} · {{ ms.user.phone or '' }}</div></div><span class="badge b-grey" style="text-transform:capitalize">{{ ms.role }}</span>
+  <form method="post" onsubmit="return confirm('Remove?')"><input type="hidden" name="action" value="remove"><input type="hidden" name="membership_id" value="{{ ms.id }}"><button class="btn btn-sm btn-ghost">{{ icon('x') }}</button></form></div>{% endfor %}</div>{% endif %}
+{% endblock %}
+{% block modals %}
+<div class="modal" id="m-add"><div class="modal-box"><div class="card-head"><h2>Add member</h2><button class="icon-btn" onclick="closeModal('m-add')">{{ icon('x') }}</button></div>
+<form method="post" class="card-body"><input type="hidden" name="action" value="add">
+  <div class="row"><div class="field"><label>Name</label><input type="text" name="name" required></div><div class="field"><label>Role</label><select name="role">{% for r in roles %}<option value="{{ r }}">{{ r|capitalize }}</option>{% endfor %}</select></div></div>
+  <div class="row"><div class="field"><label>Email</label><input type="email" name="email" required></div><div class="field"><label>Phone</label><input type="tel" name="phone"></div></div>
+  <div class="row"><div class="field"><label>Block</label><input type="text" name="block" placeholder="A"></div><div class="field"><label>Flat no.</label><input type="text" name="number" placeholder="101"></div></div>
+  <p class="muted small">Guards don't need a flat. New users get a temporary password shown once.</p><button class="btn btn-primary">Add</button></form></div></div>
+<div class="modal" id="m-flat"><div class="modal-box"><div class="card-head"><h2>Add / update flat</h2><button class="icon-btn" onclick="closeModal('m-flat')">{{ icon('x') }}</button></div>
+<form method="post" class="card-body"><input type="hidden" name="action" value="flat">
+  <div class="row"><div class="field"><label>Block</label><input type="text" name="block" required></div><div class="field"><label>Flat no.</label><input type="text" name="number" required></div><div class="field"><label>Area (sq ft)</label><input type="number" name="area_sqft"></div></div><button class="btn btn-primary">Save flat</button></form></div></div>
+<div class="modal" id="m-import"><div class="modal-box"><div class="card-head"><h2>Import residents from CSV</h2><button class="icon-btn" onclick="closeModal('m-import')">{{ icon('x') }}</button></div>
+<form method="post" enctype="multipart/form-data" class="card-body"><input type="hidden" name="action" value="import">
+  <p class="muted small">Columns: <code>block, flat, area_sqft, name, email, phone, role</code>. Flats and blocks are created automatically. <a href="{{ url_for('admin.residents_template') }}">Download template</a></p>
+  <div class="field"><input type="file" name="csv" accept=".csv" required></div><button class="btn btn-primary">Import</button></form></div></div>
+{% endblock %}

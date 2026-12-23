@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, empty %}
+{% block title %}Amenities{% endblock %}
+{% block content %}
+<div class="crumbs">Amenities / Book</div>
+<div class="page-head"><div><h1>Amenities</h1><p>Book shared facilities by the hour.</p></div>
+  <a class="btn btn-ghost" href="{{ url_for('amenities.my_bookings') }}">{{ icon('list') }} My bookings</a></div>
+{% if blocked %}
+<div class="flash error" style="justify-content:space-between">{{ icon('lock') }} <span style="flex:1">Booking is paused for your flat because society dues are overdue.</span><a class="btn btn-sm btn-primary" href="{{ url_for('payments.dues') }}">Pay now</a></div>
+{% endif %}
+<div class="grid g3">
+{% for a in items %}
+  <div class="card amenity">
+    <span class="ic">{{ icon(a.icon) }}</span>
+    <h3>{{ a.name }}</h3>
+    <div class="muted small" style="flex:1">{{ a.description }}</div>
+    <div class="muted small">{{ icon('clock') }} {{ '%02d:00'|format(a.open_hour) }} – {{ '%02d:00'|format(a.close_hour) }} · {{ a.slot_minutes }} min slots{% if a.fee %} · {{ a.fee|money }}{% else %} · Free{% endif %}</div>
+    {% if a.requires_approval %}<span class="badge b-warn" style="width:max-content">Needs approval</span>{% endif %}
+    {% if blocked %}<button class="btn btn-ghost" onclick="openModal('m-blocked')">{{ icon('lock') }} Book</button>
+    {% elif m.flat %}<a class="btn btn-primary" href="{{ url_for('amenities.book', amenity_id=a.id) }}">Check availability</a>{% endif %}
+  </div>
+{% else %}<div class="card span2">{{ empty('No amenities set up yet.', 'pool') }}</div>{% endfor %}
+</div>
+{% endblock %}
+{% block modals %}
+<div class="modal" id="m-blocked"><div class="modal-box">
+  <div class="card-body" style="text-align:center;padding:28px">
+    <span class="vic" style="margin:0 auto 12px;background:var(--bad-soft);color:var(--bad)">{{ icon('lock') }}</span>
+    <h2>Booking unavailable</h2>
+    <p class="muted">You can't book amenities right now because society dues are overdue. Clear your dues, or contact the society office if you think this is a mistake.</p>
+    <div class="actions" style="justify-content:center"><a class="btn btn-primary" href="{{ url_for('payments.dues') }}">Pay dues</a><button class="btn btn-ghost" onclick="closeModal('m-blocked')">Close</button></div>
+  </div></div></div>
+{% endblock %}

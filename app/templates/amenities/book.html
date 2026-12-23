@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}{% block title %}Book {{ a.name }}{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('amenities.index') }}">Amenities</a> / {{ a.name }}</div>
+<div class="page-head"><div><h1>{{ a.name }}</h1><p>{{ a.description }}</p></div></div>
+<div class="card card-pad" style="margin-bottom:18px">
+  <h3 style="margin-bottom:10px">Pick a day</h3>
+  <div class="days">{% for d in days %}<a class="day {% if d == day %}on{% endif %}" href="{{ url_for('amenities.book', amenity_id=a.id, day=d.isoformat()) }}"><small>{{ d.strftime('%a') }}</small><b>{{ d.day }}</b><small>{{ d.strftime('%b') }}</small></a>{% endfor %}</div>
+</div>
+<form method="post" class="card card-pad">
+  <input type="hidden" name="day" value="{{ day.isoformat() }}"><input type="hidden" name="h" id="h"><input type="hidden" name="m" id="mm">
+  <h3 style="margin-bottom:4px">Available slots on {{ day.strftime('%A, %d %b') }}</h3>
+  <p class="muted small" style="margin:0 0 14px">{{ a.capacity }} booking{{ '' if a.capacity == 1 else 's' }} allowed per slot{% if a.fee %} · fee {{ a.fee|money }} per slot{% endif %}{% if a.requires_approval %} · needs committee approval{% endif %}</p>
+  <div class="slots">
+    {% for s in slots %}<button type="button" class="slot" {% if not s.available %}disabled{% endif %} onclick="pick(this,{{ s.h }},{{ s.m }})"><b>{{ s.label }}</b><small>{% if s.past %}Passed{% elif s.left <= 0 %}Full{% else %}{{ s.left }} left{% endif %}</small></button>{% endfor %}
+  </div>
+  <div class="row" style="margin-top:18px">
+    <div class="field" style="max-width:140px"><label>People</label><input type="number" name="guests" min="1" max="100" value="1"></div>
+    <div class="field"><label>Note (optional)</label><input type="text" name="note" maxlength="200" placeholder="e.g. Birthday party"></div>
+  </div>
+  <button class="btn btn-accent" id="go" disabled>Confirm booking</button>
+</form>
+{% endblock %}
+{% block scripts %}<script>
+function pick(el,h,m){document.querySelectorAll('.slot').forEach(s=>s.classList.remove('sel'));el.classList.add('sel');document.getElementById('h').value=h;document.getElementById('mm').value=m;document.getElementById('go').disabled=false;}
+</script>{% endblock %}

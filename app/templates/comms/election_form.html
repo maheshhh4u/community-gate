@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}New election / survey{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('comms.elections') }}">Elections & Surveys</a> / New</div>
+<div class="page-head"><div><h1>New election or survey</h1></div></div>
+<form method="post" class="card card-pad" style="max-width:760px">
+  <div class="row"><div class="field" style="flex:2"><label>Title</label><input type="text" name="title" required value="{{ form.get('title','') }}"></div>
+    <div class="field"><label>Type</label><select name="kind"><option value="survey">Survey (one response per resident)</option><option value="election" {% if form.get('kind') == 'election' %}selected{% endif %}>Election (one vote per flat, owners only)</option></select></div></div>
+  <div class="field"><label>Description</label><textarea name="description" rows="3">{{ form.get('description','') }}</textarea></div>
+  <div class="row"><div class="field"><label>Opens</label><input type="datetime-local" name="starts_at"></div><div class="field"><label>Closes</label><input type="datetime-local" name="ends_at"></div></div>
+  <div class="field"><label>Questions</label>
+    <textarea name="questions" rows="10" placeholder="Secretary
+Priya Raman
+Suresh Babu
+
+Treasurer
+Anitha Krishnan
+Rahul Nair">{{ form.get('questions','') }}</textarea>
+    <div class="muted small">One block per question: first line is the question (or post), each following line is an option (or candidate). Leave a blank line between blocks.</div></div>
+  <div class="actions"><button class="btn btn-primary">Publish</button><a class="btn btn-ghost" href="{{ url_for('comms.elections') }}">Cancel</a></div>
+</form>
+{% endblock %}

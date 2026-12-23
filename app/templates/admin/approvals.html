@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, empty %}{% block title %}Approvals{% endblock %}
+{% macro decide(kind, id) -%}
+<form method="post" class="actions"><input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="id" value="{{ id }}">
+<button name="decision" value="reject" class="btn btn-danger btn-sm">Reject</button><button name="decision" value="approve" class="btn btn-ok btn-sm">Approve</button></form>
+{%- endmacro %}
+{% block content %}
+<div class="crumbs">Administration / Approvals</div>
+<div class="page-head"><div><h1>Approvals</h1><p>Posts, events and bookings waiting for the committee.</p></div></div>
+<div class="stack">
+<div class="card"><div class="card-head"><h2>{{ icon('chat') }} Posts ({{ posts|length }})</h2></div>
+{% for p in posts %}<div class="list-item"><div style="flex:1;min-width:0"><b>{{ p.title }}</b><div class="muted clamp">{{ p.body }}</div><div class="muted small">{{ p.user.name }}{% if p.flat %} · {{ p.flat.label }}{% endif %} · {{ p.created_at|dt }}</div></div>{{ decide('post', p.id) }}</div>
+{% else %}{{ empty('No posts waiting.') }}{% endfor %}</div>
+<div class="card"><div class="card-head"><h2>{{ icon('calendar') }} Events ({{ meetings|length }})</h2></div>
+{% for mt in meetings %}<div class="list-item"><div style="flex:1"><b>{{ mt.title }}</b><div class="muted small">{{ mt.starts_at|dt }} · {{ mt.venue }} · by {{ mt.creator.name if mt.creator else '' }}</div><div class="muted clamp">{{ mt.description }}</div></div>{{ decide('meeting', mt.id) }}</div>
+{% else %}{{ empty('No events waiting.') }}{% endfor %}</div>
+<div class="card"><div class="card-head"><h2>{{ icon('pool') }} Bookings ({{ bookings|length }})</h2></div>
+{% for b in bookings %}<div class="list-item"><div style="flex:1"><b>{{ b.amenity.name }}</b> · {{ b.flat.label }}<div class="muted small">{{ b.day|d }}, {{ b.slot_label }} · {{ b.guests }} people{% if b.note %} · {{ b.note }}{% endif %}</div></div>{{ decide('booking', b.id) }}</div>
+{% else %}{{ empty('No bookings waiting.') }}{% endfor %}</div>
+</div>
+{% endblock %}

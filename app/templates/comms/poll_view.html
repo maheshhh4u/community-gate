@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, status_badge %}{% block title %}Poll{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('comms.polls') }}">Opinion Polls</a> / Poll</div>
+<div class="grid g3">
+<div class="card card-pad span2">
+  <div class="row" style="gap:8px;margin-bottom:8px">{{ status_badge('Active' if poll.is_open else 'Ended') }}<span class="muted small">by {{ poll.creator.name if poll.creator else '' }} · {{ poll.created_at|d }}{% if poll.expires_at %} · closes {{ poll.expires_at|dt }}{% endif %}</span></div>
+  <h1 style="font-size:22px;margin-bottom:18px">{{ poll.question }}</h1>
+  {% if poll.is_open and not my_vote and can_vote %}
+    <form method="post">
+      {% for o in poll.options %}<label class="opt"><input type="radio" name="option" value="{{ o.id }}" required> {{ o.text }}</label>{% endfor %}
+      <button class="btn btn-primary" style="margin-top:6px">Submit vote</button>
+    </form>
+  {% else %}
+    {% for o in poll.options %}
+      {% set pct = ((o.votes|length) / total * 100) if total else 0 %}
+      <div class="opt {% if my_vote and my_vote.option_id == o.id %}mine{% endif %}">
+        {% if show_results %}<div class="fill" style="width:{{ pct|round(1) }}%"></div>{% endif %}
+        <div class="row" style="justify-content:space-between"><span>{{ o.text }}{% if my_vote and my_vote.option_id == o.id %} <span class="badge b-brand">Your vote</span>{% endif %}</span>
+          {% if show_results %}<b>{{ pct|round|int }}% · {{ o.votes|length }}</b>{% endif %}</div>
+      </div>
+    {% endfor %}
+    <p class="muted small">{% if show_results %}{{ total }} vote{{ '' if total == 1 else 's' }} in total.{% else %}Results will be shown when the poll closes.{% endif %}
+      {% if not can_vote %} You are not eligible to vote in this poll.{% endif %}</p>
+  {% endif %}
+  {% if m.is_admin or poll.created_by == current_user.id %}
+    <form method="post" action="{{ url_for('comms.delete_poll', poll_id=poll.id) }}" onsubmit="return confirm('Delete this poll and all votes?')" style="margin-top:14px"><button class="btn btn-danger btn-sm">{{ icon('trash') }} Delete poll</button></form>{% endif %}
+</div>
+<div class="card">
+  <div class="card-head"><h2>Vote details</h2><span class="muted small">{{ total }} voted</span></div>
+  {% if show_voters %}
+    {% for o in poll.options %}{% for v in o.votes %}<div class="list-item"><span class="avatar" style="width:28px;height:28px;font-size:11px">{{ v.user.initials }}</span><div><b>{{ v.user.name }}</b><div class="muted small">{{ v.created_at|dt }}</div></div></div>{% endfor %}{% endfor %}
+    {% if not total %}<div class="empty">No votes yet.</div>{% endif %}
+  {% else %}<div class="card-body muted small">Voter list is visible to the poll creator and committee while the poll is open.</div>{% endif %}
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, status_badge, empty %}
+{% block title %}Opinion Polls{% endblock %}
+{% block content %}
+<div class="crumbs">Communications / Opinion Polls</div>
+<div class="page-head"><div><h1>Opinion Polls</h1><p>Quick votes on everyday society decisions.</p></div>
+  {% if m.role != 'guard' %}<a class="btn btn-accent" href="{{ url_for('comms.new_poll') }}">{{ icon('plus') }} New poll</a>{% endif %}</div>
+<form class="filters" method="get"><div class="field" style="flex:1"><label>Question</label><input type="search" name="q" value="{{ q }}" placeholder="Search polls"></div><button class="btn btn-primary">Search</button></form>
+<div class="card table-wrap">
+<table class="t">
+  <thead><tr><th>Poll question</th><th>Participants</th><th>Created</th><th>Closes</th><th>Results</th><th>Created by</th><th></th></tr></thead>
+  <tbody>
+  {% for p in polls %}
+  <tr>
+    <td><a href="{{ url_for('comms.view_poll', poll_id=p.id) }}"><b>{{ p.question }}</b></a></td>
+    <td class="nowrap">{{ 'Owners only' if p.participants == 'owners' else 'All owners & tenants' }}</td>
+    <td class="nowrap">{{ p.created_at|d }}</td>
+    <td class="nowrap">{{ p.expires_at|d if p.expires_at else 'No end date' }}</td>
+    <td class="nowrap">{{ 'After closing' if p.result_mode == 'after_expiry' else 'After you vote' }}</td>
+    <td class="nowrap">{{ p.creator.name if p.creator else '' }}</td>
+    <td class="nowrap right">{% if not p.is_open %}{{ status_badge('Ended') }}{% elif p.id in voted %}<span class="badge b-brand">Voted</span>{% else %}<a class="btn btn-primary btn-sm" href="{{ url_for('comms.view_poll', poll_id=p.id) }}">Vote</a>{% endif %}</td>
+  </tr>
+  {% else %}<tr><td colspan="7">{{ empty('No polls yet.', 'poll') }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
