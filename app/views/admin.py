@@ -7,7 +7,7 @@ from flask_login import login_required, current_user
 from ..extensions import db
 from ..models import (Society, Block, Flat, User, Membership, Invoice, Payment, Amenity, Post, Meeting,
                       Booking)
-from ..helpers import sid, get_scoped, role_required, notify, flat_user_ids
+from ..helpers import _sorted_flats, sid, get_scoped, role_required, notify, flat_user_ids
 from .payments import settle, receipt_no
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -85,10 +85,10 @@ def residents():
             role = request.form.get("role")
             flat = None
             if role != "guard":
-                if not request.form.get("block") or not request.form.get("number"):
-                    flash("Block and flat number are required for residents.", "error")
+                if not request.form.get("number", "").strip():
+                    flash("Flat number is required for residents.", "error")
                     return redirect(url_for("admin.residents"))
-                flat = _get_or_create_flat(request.form["block"], request.form["number"])
+                flat = _get_or_create_flat(request.form.get("block", ""), request.form["number"])
             ms, temp, err = _add_member(request.form.get("name", ""), request.form.get("email", ""),
                                         request.form.get("phone", ""), role, flat)
             if err:
@@ -121,10 +121,10 @@ def residents():
             ms.role = role
             if role == "guard":
                 ms.flat_id = None
-            elif request.form.get("block") and request.form.get("number"):
-                ms.flat_id = _get_or_create_flat(request.form["block"], request.form["number"]).id
+            elif request.form.get("number", "").strip():
+                ms.flat_id = _get_or_create_flat(request.form.get("block", ""), request.form["number"]).id
             elif ms.flat_id is None:
-                flash("Residents need a block and flat number.", "error")
+                flash("Residents need a flat number.", "error")
                 db.session.rollback()
                 return redirect(url_for("admin.residents"))
             db.session.commit()
@@ -149,10 +149,10 @@ def residents():
                 role = row.get("role", "owner").lower() or "owner"
                 flat = None
                 if role != "guard":
-                    if not row.get("block") or not row.get("flat"):
-                        errors.append(f"row {i}: block/flat missing")
+                    if not row.get("flat"):
+                        errors.append(f"row {i}: flat number missing")
                         continue
-                    flat = _get_or_create_flat(row["block"], row["flat"])
+                    flat = _get_or_create_flat(row.get("block", ""), row["flat"])
                     if row.get("area_sqft", "").isdigit():
                         flat.area_sqft = int(row["area_sqft"])
                 if not row.get("email"):
@@ -176,6 +176,9 @@ def residents():
                 db.session.commit()
                 flash("Member removed from the flat.", "success")
         elif action == "flat":
+            if not request.form.get("number", "").strip():
+                flash("Flat number is required.", "error")
+                return redirect(url_for("admin.residents"))
             flat = _get_or_create_flat(request.form.get("block", ""), request.form.get("number", ""))
             flat.area_sqft = request.form.get("area_sqft", type=int) or flat.area_sqft
             db.session.commit()
@@ -184,8 +187,8 @@ def residents():
             flat = get_scoped(Flat, request.form.get("flat_id", type=int))
             bname = request.form.get("block", "").strip()
             number = request.form.get("number", "").strip()
-            if not bname or not number:
-                flash("Block and flat number are required.", "error")
+            if not number:
+                flash("Flat number is required.", "error")
                 return redirect(url_for("admin.residents"))
             blk = Block.query.filter_by(society_id=sid(), name=bname).first()
             if not blk:
@@ -195,18 +198,19 @@ def residents():
             dup = Flat.query.filter(Flat.society_id == sid(), Flat.block_id == blk.id, Flat.number == number,
                                     Flat.id != flat.id).first()
             if dup:
-                flash(f"Flat {bname}-{number} already exists.", "error")
+                flash(f"Flat {dup.label} already exists.", "error")
                 db.session.rollback()
                 return redirect(url_for("admin.residents"))
             flat.block_id, flat.number = blk.id, number
             flat.area_sqft = request.form.get("area_sqft", type=int) or 0
             flat.deposit = request.form.get("deposit", type=float) or 0
             db.session.commit()
-            flash(f"Flat {flat.block.name}-{flat.number} updated.", "success")
+            db.session.refresh(flat)
+            flash(f"Flat {flat.label} updated.", "success")
         return redirect(request.referrer or url_for("admin.residents"))
 
     q = request.args.get("q", "").strip()
-    flats = Flat.query.join(Block).filter(Flat.society_id == sid()).order_by(Block.name, Flat.number).all()
+    flats = _sorted_flats(sid())
     members = Membership.query.filter_by(society_id=sid()).all()
     by_flat = {}
     for ms in members:
@@ -221,7 +225,9 @@ def residents():
 
 @bp.route("/residents/template.csv")
 def residents_template():
-    data = "block,flat,area_sqft,name,email,phone,role\nA,101,1150,Asha Rao,asha@example.com,9876500001,owner\n"
+    data = ("block,flat,area_sqft,name,email,phone,role\n"
+            ",101,1150,Asha Rao,asha@example.com,9876500001,owner\n"
+            "A,102,1050,Ravi Kumar,ravi@example.com,9876500002,tenant\n")
     return Response(data, mimetype="text/csv",
                     headers={"Content-Disposition": "attachment; filename=residents_template.csv"})
 
@@ -283,7 +289,7 @@ def billing():
     page = q.order_by(Invoice.due_on.desc(), Invoice.id.desc()).paginate(
         page=request.args.get("page", 1, type=int), per_page=25, error_out=False)
     blocks = Block.query.filter_by(society_id=sid()).order_by(Block.name).all()
-    flats = Flat.query.join(Block).filter(Flat.society_id == sid()).order_by(Block.name, Flat.number).all()
+    flats = _sorted_flats(sid())
     unpaid = Invoice.query.filter(Invoice.society_id == sid(), Invoice.status != "Paid").all()
     defaulters = {}
     for i in unpaid:
@@ -341,7 +347,7 @@ def payments():
     recent = (Payment.query.filter(Payment.society_id == sid(), Payment.status != "Pending")
               .order_by(Payment.created_at.desc()).limit(30).all())
     unpaid = (Invoice.query.filter_by(society_id=sid(), status="Unpaid").order_by(Invoice.due_on).all())
-    flats = Flat.query.join(Block).filter(Flat.society_id == sid()).order_by(Block.name, Flat.number).all()
+    flats = _sorted_flats(sid())
     return render_template("admin/payments.html", pending=pending, recent=recent, unpaid=unpaid, flats=flats)
 
 

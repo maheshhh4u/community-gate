@@ -89,3 +89,13 @@ def dues_summary(flat_id):
 
 def money(v):
     return "₹{:,.2f}".format(v or 0)
+
+
+def _natural(text):
+    import re
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", text or "")]
+
+
+def _sorted_flats(society_id):
+    flats = Flat.query.filter_by(society_id=society_id).all()
+    return sorted(flats, key=lambda f: (_natural(f.block.name if f.block else ""), _natural(f.number)))

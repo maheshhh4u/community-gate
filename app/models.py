@@ -37,7 +37,8 @@ class Flat(db.Model):
 
     @property
     def label(self):
-        return f"{self.block.name}-{self.number}"
+        # Single-building societies leave the block empty, so the flat shows as just "104"
+        return f"{self.block.name}-{self.number}" if self.block and self.block.name else self.number
 
 
 class User(UserMixin, db.Model):

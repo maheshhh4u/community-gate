@@ -28,16 +28,16 @@ def seed_if_empty():
     db.session.add_all([s, s2])
     db.session.flush()
 
+    # EKTA APARTMENT is a single building: no block letter, flats 101-112 ... 501-512
     flats = []
-    for bname in "ABCDE":
-        b = Block(society_id=s.id, name=bname)
-        db.session.add(b)
-        db.session.flush()
-        for floor in range(1, 5):
-            for n in range(1, 4):
-                f = Flat(society_id=s.id, block_id=b.id, number=f"{floor}0{n}", area_sqft=rnd.choice([880, 1050, 1250, 1450]))
-                db.session.add(f)
-                flats.append(f)
+    b = Block(society_id=s.id, name="")
+    db.session.add(b)
+    db.session.flush()
+    for floor in range(1, 6):
+        for n in range(1, 13):
+            f = Flat(society_id=s.id, block_id=b.id, number=f"{floor}{n:02d}", area_sqft=rnd.choice([880, 1050, 1250, 1450]))
+            db.session.add(f)
+            flats.append(f)
     b2 = Block(society_id=s2.id, name="T1")
     db.session.add(b2)
     db.session.flush()
@@ -45,8 +45,7 @@ def seed_if_empty():
     db.session.add(f2)
     db.session.flush()
 
-    my_flat = next(f for f in flats if f.block.name == "C" and f.number == "302")
-    my_flat.number = "104"  # demo resident's flat: C-104
+    my_flat = next(f for f in flats if f.number == "104")  # demo resident's flat
 
     admin = _user("Priya Raman", "admin@demo.com", "9000000001")
     resident = _user("Abdul", "resident@demo.com", "9000000002")
@@ -57,12 +56,12 @@ def seed_if_empty():
          "Anitha Krishnan", "Vikram Reddy"])]
     db.session.flush()
 
-    admin_flat = next(f for f in flats if f.block.name == "A" and f.number == "101")
+    admin_flat = next(f for f in flats if f.number == "101")
     db.session.add_all([
         Membership(user_id=admin.id, society_id=s.id, flat_id=admin_flat.id, role="admin", since=today - timedelta(days=980)),
         Membership(user_id=resident.id, society_id=s.id, flat_id=my_flat.id, role="owner", since=today - timedelta(days=975)),
         Membership(user_id=resident.id, society_id=s2.id, flat_id=f2.id, role="owner", since=today - timedelta(days=120)),
-        Membership(user_id=tenant.id, society_id=s.id, flat_id=next(f for f in flats if f.label == "B-201").id, role="tenant"),
+        Membership(user_id=tenant.id, society_id=s.id, flat_id=next(f for f in flats if f.number == "201").id, role="tenant"),
         Membership(user_id=guard.id, society_id=s.id, role="guard"),
     ])
     nb_flats = rnd.sample([f for f in flats if f not in (my_flat, admin_flat)], len(neighbours))
@@ -120,7 +119,7 @@ def seed_if_empty():
     # ---- Tickets
     tickets = [
         ("Electrical", "Calling bell not working", "Resolved", 4), ("Electrical", "Bedroom light switch sparking", "Closed", 11),
-        ("Plumbing", "Bathroom water leakage problem", "Resolved", 6), ("Common area", "Corridor lights not working in C block", "Closed", 9),
+        ("Plumbing", "Bathroom water leakage problem", "Resolved", 6), ("Common area", "Corridor lights not working on 1st floor", "Closed", 9),
         ("Other", "Bedroom door lock problem", "Resolved", 5), ("Other", "Car parking marking faded", "Closed", 14),
     ]
     for cat, title, st, days in tickets:
@@ -135,7 +134,7 @@ def seed_if_empty():
         db.session.add(TicketComment(ticket_id=t.id, user_id=admin.id, body=f"Status changed from Open to {st}.",
                                      created_at=now - timedelta(days=days - 1)))
     for i, (cat, title, st) in enumerate([("Plumbing", "Kitchen sink blocked", "Open"),
-                                          ("Lift", "B block lift making noise", "In Progress"),
+                                          ("Lift", "Lift making noise", "In Progress"),
                                           ("Security", "Main gate boom barrier stuck", "Hold"),
                                           ("Housekeeping", "Garbage not collected on 3rd floor", "Re Opened")]):
         db.session.add(Ticket(society_id=s.id, flat_id=nb_flats[i].id, raised_by=neighbours[i].id, category=cat,
@@ -147,7 +146,7 @@ def seed_if_empty():
          "Overhead tank cleaning is scheduled. Please store water in advance. — Committee"),
         (admin, admin_flat, True, "Annual General Body Meeting – save the date",
          "The AGM will be held in the clubhouse. Agenda will be shared one week before."),
-        (neighbours[0], nb_flats[0], False, "Flat available for rent in E block, 1st floor",
+        (neighbours[0], nb_flats[0], False, "Flat available for rent on the 4th floor",
          "2BHK, 881 sq ft, east facing corner. Rent 25k, maintenance 2k. Contact me directly."),
         (neighbours[1], nb_flats[1], False, "Lost and found: a blue water bottle near the play area",
          "Found yesterday evening. It's with security at the main gate."),

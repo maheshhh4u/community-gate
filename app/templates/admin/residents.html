@@ -60,32 +60,32 @@
 <form method="post" class="card-body" id="add-form"><input type="hidden" name="action" value="add">
   <div class="row"><div class="field"><label>Full name</label><input type="text" name="name" required></div><div class="field"><label>Role</label><select name="role">{% for r in roles %}<option value="{{ r }}">{{ r|capitalize }}</option>{% endfor %}</select></div></div>
   <div class="row"><div class="field"><label>Email (used to sign in)</label><input type="email" name="email" required></div><div class="field"><label>Mobile (for WhatsApp)</label><input type="tel" name="phone" placeholder="98765 43210"></div></div>
-  <div class="row"><div class="field"><label>Block</label><input type="text" name="block" placeholder="A"></div><div class="field"><label>Flat no.</label><input type="text" name="number" placeholder="104"></div></div>
-  <p class="muted small">Guards don't need a flat. A temporary password is created and shown on the next screen, with a ready-made WhatsApp message.</p>
+  <div class="row"><div class="field"><label>Block / tower <span class="muted">(leave empty if none)</span></label><input type="text" name="block"></div><div class="field"><label>Flat no.</label><input type="text" name="number" placeholder="104"></div></div>
+  <p class="muted small">Leave Block empty if your society has only one building. Guards don't need a flat. A temporary password is created and shown on the next screen, with a ready-made WhatsApp message.</p>
   <button class="btn btn-primary">Add & create sign-in</button></form></div></div>
 
 <div class="modal" id="m-edit"><div class="modal-box"><div class="card-head"><h2>Edit member</h2><button class="icon-btn" onclick="closeModal('m-edit')">{{ icon('x') }}</button></div>
 <form method="post" class="card-body" id="edit-form"><input type="hidden" name="action" value="edit_member"><input type="hidden" name="membership_id">
   <div class="row"><div class="field"><label>Full name</label><input type="text" name="name" required></div><div class="field"><label>Role</label><select name="role">{% for r in roles %}<option value="{{ r }}">{{ r|capitalize }}</option>{% endfor %}</select></div></div>
   <div class="row"><div class="field"><label>Email (used to sign in)</label><input type="email" name="email" required></div><div class="field"><label>Mobile</label><input type="tel" name="phone"></div></div>
-  <div class="row"><div class="field"><label>Block</label><input type="text" name="block"></div><div class="field"><label>Flat no.</label><input type="text" name="number"></div></div>
-  <p class="muted small">Change the block or flat number to move this person to another flat. To give them a new password, use the <b>Password</b> button instead.</p>
+  <div class="row"><div class="field"><label>Block / tower <span class="muted">(optional)</span></label><input type="text" name="block"></div><div class="field"><label>Flat no.</label><input type="text" name="number"></div></div>
+  <p class="muted small">Change the flat number to <b>move this person</b> to a different flat. To rename a flat itself (for example C-104 to 104), use <b>Edit flat</b> instead, so its bills stay with it. To give them a new password, use the <b>Password</b> button instead.</p>
   <button class="btn btn-primary">Save changes</button></form></div></div>
 
 <div class="modal" id="m-editflat"><div class="modal-box"><div class="card-head"><h2>Edit flat</h2><button class="icon-btn" onclick="closeModal('m-editflat')">{{ icon('x') }}</button></div>
 <form method="post" class="card-body" id="flat-form"><input type="hidden" name="action" value="edit_flat"><input type="hidden" name="flat_id">
-  <div class="row"><div class="field"><label>Block</label><input type="text" name="block" required></div><div class="field"><label>Flat no.</label><input type="text" name="number" required></div></div>
+  <div class="row"><div class="field"><label>Block / tower <span class="muted">(optional)</span></label><input type="text" name="block"></div><div class="field"><label>Flat no.</label><input type="text" name="number" required></div></div>
   <div class="row"><div class="field"><label>Area (sq ft)</label><input type="number" name="area_sqft" min="0"></div><div class="field"><label>Security deposit (₹)</label><input type="number" name="deposit" min="0" step="0.01"></div></div>
   <p class="muted small">Area is used when billing by rate per sq ft. Residents and invoices stay linked to the flat.</p>
   <button class="btn btn-primary">Save flat</button></form></div></div>
 
 <div class="modal" id="m-flat"><div class="modal-box"><div class="card-head"><h2>Add flat</h2><button class="icon-btn" onclick="closeModal('m-flat')">{{ icon('x') }}</button></div>
 <form method="post" class="card-body"><input type="hidden" name="action" value="flat">
-  <div class="row"><div class="field"><label>Block</label><input type="text" name="block" required></div><div class="field"><label>Flat no.</label><input type="text" name="number" required></div><div class="field"><label>Area (sq ft)</label><input type="number" name="area_sqft"></div></div><button class="btn btn-primary">Save flat</button></form></div></div>
+  <div class="row"><div class="field"><label>Block / tower <span class="muted">(optional)</span></label><input type="text" name="block"></div><div class="field"><label>Flat no.</label><input type="text" name="number" required></div><div class="field"><label>Area (sq ft)</label><input type="number" name="area_sqft"></div></div><button class="btn btn-primary">Save flat</button></form></div></div>
 
 <div class="modal" id="m-import"><div class="modal-box"><div class="card-head"><h2>Import residents from CSV</h2><button class="icon-btn" onclick="closeModal('m-import')">{{ icon('x') }}</button></div>
 <form method="post" enctype="multipart/form-data" class="card-body"><input type="hidden" name="action" value="import">
-  <p class="muted small">Columns: <code>block, flat, area_sqft, name, email, phone, role</code>. Flats and blocks are created automatically, and everyone gets a temporary password. <a href="{{ url_for('admin.residents_template') }}">Download template</a></p>
+  <p class="muted small">Columns: <code>block, flat, area_sqft, name, email, phone, role</code>. Leave <code>block</code> empty if there's only one building. Flats are created automatically, and everyone gets a temporary password. <a href="{{ url_for('admin.residents_template') }}">Download template</a></p>
   <div class="field"><input type="file" name="csv" accept=".csv" required></div><button class="btn btn-primary">Import</button></form></div></div>
 {% endblock %}
 {% block scripts %}<script>

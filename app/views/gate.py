@@ -4,7 +4,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from flask_login import login_required, current_user
 from ..extensions import db
 from ..models import Visitor, Flat, Block, Membership, VISITOR_TYPES
-from ..helpers import current_membership, get_scoped, notify, flat_user_ids, role_required, resident_required
+from ..helpers import _sorted_flats, current_membership, get_scoped, notify, flat_user_ids, role_required, resident_required
 
 bp = Blueprint("gate", __name__, url_prefix="/gate")
 
@@ -49,7 +49,7 @@ def console():
                 flash("Code not valid for today.", "error")
         return redirect(url_for("gate.console"))
 
-    flats = (Flat.query.join(Block).filter(Flat.society_id == s).order_by(Block.name, Flat.number).all())
+    flats = _sorted_flats(s)
     waiting = Visitor.query.filter_by(society_id=s, status="Waiting").order_by(Visitor.created_at).all()
     approved = Visitor.query.filter_by(society_id=s, status="Approved").order_by(Visitor.created_at).all()
     inside = Visitor.query.filter_by(society_id=s, status="Inside").order_by(Visitor.entry_at.desc()).all()

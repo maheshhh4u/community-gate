@@ -127,7 +127,7 @@ def test_all():
     with app.app_context():
         mine = Flat.query.join(Flat.block).filter(Flat.number == "104").all()
         invs = Invoice.query.filter(Invoice.status == "Unpaid", Invoice.flat_id.in_([f.id for f in mine])).all()
-        my_inv = [i for i in invs if i.flat.label == "C-104"]
+        my_inv = [i for i in invs if i.flat.label == "104"]
         first, rest = my_inv[0].id, [i.id for i in my_inv[1:]]
     r = c.post(f"/accounts/invoices/{first}/mark-paid", data={"method": "UPI", "reference": "UTR1"}, follow_redirects=True)
     assert b"verify your payment" in r.data
@@ -162,7 +162,7 @@ def test_all():
     # ---------- admin
     login(c, "admin@demo.com")
     ok(c, "/", "Outstanding dues")
-    for u in ["/admin/residents", "/admin/residents?q=C-104", "/admin/billing", "/admin/billing?status=Overdue",
+    for u in ["/admin/residents", "/admin/residents?q=104", "/admin/billing", "/admin/billing?status=Overdue",
               "/admin/payments", "/admin/amenities", "/admin/approvals", "/admin/settings", "/gate/console",
               "/communications/elections/new", "/admin/residents/template.csv", f"/helpdesk/{tid}"]:
         ok(c, u)
@@ -210,6 +210,16 @@ def test_all():
     r = c.post("/admin/residents", data={"action": "edit_flat", "flat_id": fl_id, "block": "F", "number": "101A", "area_sqft": "999"},
                follow_redirects=True)
     assert b"F-101A updated" in r.data
+    # single-building societies: empty block shows the plain number
+    r = c.post("/admin/residents", data={"action": "edit_flat", "flat_id": fl_id, "block": "", "number": "777", "area_sqft": "999"},
+               follow_redirects=True)
+    assert b"Flat 777 updated" in r.data
+    r = c.post("/admin/residents", data={"action": "add", "name": "No Block", "email": "nb@x.com", "role": "owner",
+                                        "block": "", "number": "778"}, follow_redirects=True)
+    assert b"Temporary password" in r.data
+    with app.app_context():
+        from app.models import Membership, User
+        assert Membership.query.join(User).filter(User.email == "nb@x.com").first().flat.label == "778"
     r = c.post("/admin/residents", data={"action": "reset_password", "membership_id": nm_id}, follow_redirects=True)
     assert b"Send on WhatsApp" in r.data and b"wa.me/919876543210" in r.data
     temp = re.search(rb'class="pw">([^<]+)<', r.data).group(1).decode()
@@ -265,7 +275,7 @@ def test_all():
     login(c, "resident@demo.com")
     side = c.get("/").data.split(b'<aside')[1].split(b'</aside>')[0]
     assert side.index(b">Home<") < side.index(b">Accounts<") < side.index(b">Gate<") < side.index(b">Communications<"), "Accounts not under Dashboard"
-    assert b"Abdul" in c.get("/").data and b"EKTA APARTMENT" in side and b"C-104" in side
+    assert b"Abdul" in c.get("/").data and b"EKTA APARTMENT" in side and b"Flat 104" in side
     print("ALL SMOKE TESTS PASSED")
 
 
