@@ -1,11 +1,13 @@
 import csv
 import io
+import json
 import secrets
 from datetime import date
 from flask import Blueprint, render_template, request, redirect, url_for, flash, abort, Response
 from flask_login import login_required, current_user
 from ..extensions import db
 from ..models import (Society, Block, Flat, User, Membership, Invoice, Payment, Amenity, Post, Meeting,
+                      Ticket, Visitor, Document, Folder, NOMAIL_DOMAIN, normalize_phone,
                       Booking)
 from ..helpers import _sorted_flats, sid, get_scoped, role_required, notify, flat_user_ids
 from .payments import settle, receipt_no
@@ -45,26 +47,53 @@ def _temp_password():
 
 
 def _cred(user, password):
-    return {"name": user.name, "email": user.email, "phone": user.phone or "", "password": password}
+    return {"name": user.name, "email": user.display_email, "phone": user.phone or "",
+            "mobile": normalize_phone(user.phone), "password": password}
+
+
+def _find_existing_user(email, phone):
+    if email:
+        return User.query.filter(db.func.lower(User.email) == email).first()
+    digits = normalize_phone(phone)
+    if digits:
+        u = User.query.filter(db.func.lower(User.email) == f"{digits}@{NOMAIL_DOMAIN}").first()
+        if u:
+            return u
+        for u in User.query.filter(User.phone.isnot(None)).all():
+            if normalize_phone(u.phone) == digits:
+                return u
+    return None
 
 
 def _add_member(name, email, phone, role, flat):
-    """Returns (membership, temp_password or None, error)."""
-    email = email.strip().lower()
-    if not email or not name.strip() or role not in ROLES:
-        return None, None, "Name, email and a valid role are required."
-    user = User.query.filter(db.func.lower(User.email) == email).first()
+    """Adds a person to a flat. Email is optional: without it they sign in with their mobile number.
+    Returns (membership, temp_password or None, error)."""
+    email = (email or "").strip().lower()
+    phone = (phone or "").strip()
+    name = (name or "").strip()
+    if not name or role not in ROLES:
+        return None, None, "Name and a valid role are required."
+    if not email and len(normalize_phone(phone)) < 6:
+        return None, None, f"{name}: needs an email or a mobile number to sign in."
+    user = _find_existing_user(email, phone)
     temp = None
     if not user:
         temp = _temp_password()
-        user = User(name=name.strip(), email=email, phone=phone.strip(), must_change_password=True)
+        user = User(name=name, email=email or f"{normalize_phone(phone)}@{NOMAIL_DOMAIN}", phone=phone,
+                    must_change_password=True)
         user.set_password(temp)
         db.session.add(user)
         db.session.flush()
+    elif not user.memberships:
+        # account left over from an earlier removal: treat as new and issue fresh sign-in details
+        temp = _temp_password()
+        user.name, user.phone = name, phone or user.phone
+        user.set_password(temp)
+        user.must_change_password = True
     exists = Membership.query.filter_by(user_id=user.id, society_id=sid(),
                                         flat_id=flat.id if flat else None, role=role).first()
     if exists:
-        return None, None, f"{email} already has that role."
+        return None, None, f"{name} is already {role} of {flat.label if flat else 'the society'}."
     ms = Membership(user=user, society_id=sid(), flat=flat, role=role)
     db.session.add(ms)
     return ms, temp, None
@@ -75,6 +104,95 @@ def _my_membership(mid):
     if not ms or ms.society_id != sid():
         abort(404)
     return ms
+
+
+def _remove_members_of(flat):
+    """Remove everyone from a flat except the signed-in admin. Returns how many were removed."""
+    n = 0
+    for ms in Membership.query.filter_by(flat_id=flat.id, society_id=sid()).all():
+        if ms.user_id == current_user.id:
+            continue
+        db.session.delete(ms)
+        n += 1
+    return n
+
+
+def _delete_flat(flat):
+    """Delete a flat and everything that belongs only to it (bills, bookings, visitors, tickets)."""
+    if Membership.query.filter_by(flat_id=flat.id, user_id=current_user.id).first():
+        return False
+    _remove_members_of(flat)
+    Payment.query.filter_by(flat_id=flat.id).delete()
+    for model in (Invoice, Booking, Visitor):
+        model.query.filter_by(flat_id=flat.id).delete()
+    for t in Ticket.query.filter_by(flat_id=flat.id).all():
+        db.session.delete(t)
+    Post.query.filter_by(flat_id=flat.id).update({"flat_id": None})
+    Document.query.filter_by(society_id=sid(), scope="flat", flat_id=flat.id).delete()
+    Folder.query.filter_by(society_id=sid(), scope="flat", flat_id=flat.id).delete()
+    db.session.delete(flat)
+    return True
+
+
+# ---------------- CSV import with preview ----------------
+def _parse_csv(raw):
+    reader = csv.DictReader(io.StringIO(raw))
+    rows = []
+    for i, row in enumerate(reader, start=2):
+        row = {(k or "").strip().lower(): (v or "").strip() for k, v in row.items()}
+        r = {"line": i, "block": row.get("block", ""), "flat": row.get("flat", ""), "area": row.get("area_sqft", ""),
+             "name": row.get("name", ""), "email": row.get("email", "").lower(), "phone": row.get("phone", ""),
+             "role": (row.get("role", "") or "owner").lower(), "error": "", "conflict": ""}
+        if not any([r["flat"], r["name"], r["email"], r["phone"]]):
+            continue  # blank line
+        if r["role"] not in ROLES:
+            r["error"] = f"Unknown role '{r['role']}'"
+        elif r["role"] != "guard" and not r["flat"]:
+            r["error"] = "Flat number missing"
+        elif not r["name"]:
+            r["error"] = "Name missing (only the flat will be created)" if r["flat"] else "Name missing"
+        elif not r["email"] and len(normalize_phone(r["phone"])) < 6:
+            r["error"] = "Needs an email or a mobile number"
+        if not r["error"] and r["role"] != "guard":
+            blk = Block.query.filter_by(society_id=sid(), name=r["block"]).first()
+            flat = Flat.query.filter_by(society_id=sid(), block_id=blk.id, number=r["flat"]).first() if blk else None
+            if flat:
+                names = [ms.user.name for ms in Membership.query.filter_by(flat_id=flat.id).all()]
+                if names:
+                    r["conflict"] = ", ".join(names)
+        rows.append(r)
+    return rows
+
+
+def _apply_import(rows, decisions):
+    added, skipped, replaced, problems, creds = 0, 0, 0, [], []
+    for idx, r in enumerate(rows):
+        decision = decisions.get(str(idx), "add")
+        if r["error"]:
+            if r["flat"] and r["role"] != "guard" and r["error"].startswith("Name missing"):
+                _get_or_create_flat(r["block"], r["flat"])
+            skipped += 1
+            continue
+        if r["conflict"] and decision == "skip":
+            skipped += 1
+            continue
+        flat = None
+        if r["role"] != "guard":
+            flat = _get_or_create_flat(r["block"], r["flat"])
+            if r["area"].isdigit():
+                flat.area_sqft = int(r["area"])
+            if r["conflict"] and decision == "overwrite":
+                replaced += _remove_members_of(flat)
+                db.session.flush()
+        ms, temp, err = _add_member(r["name"], r["email"], r["phone"], r["role"], flat)
+        if err:
+            problems.append(f"line {r['line']}: {err}")
+            continue
+        added += 1
+        if temp:
+            creds.append(_cred(ms.user, temp))
+    db.session.commit()
+    return added, skipped, replaced, problems, creds
 
 
 @bp.route("/residents", methods=["GET", "POST"])
@@ -105,19 +223,24 @@ def residents():
             ms = _my_membership(request.form.get("membership_id", type=int))
             user = ms.user
             email = request.form.get("email", "").strip().lower()
+            phone = request.form.get("phone", "").strip()
             name = request.form.get("name", "").strip()
             role = request.form.get("role", ms.role)
-            if not name or not email or role not in ROLES:
-                flash("Name, email and role are required.", "error")
+            if not name or role not in ROLES:
+                flash("Name and role are required.", "error")
                 return redirect(url_for("admin.residents"))
-            clash = User.query.filter(db.func.lower(User.email) == email, User.id != user.id).first()
+            if not email and len(normalize_phone(phone)) < 6:
+                flash("Give either an email or a mobile number, so they can sign in.", "error")
+                return redirect(url_for("admin.residents"))
+            new_email = email or f"{normalize_phone(phone)}@{NOMAIL_DOMAIN}"
+            clash = User.query.filter(db.func.lower(User.email) == new_email, User.id != user.id).first()
             if clash:
-                flash(f"{email} is already used by another account.", "error")
+                flash(f"{email or phone} is already used by another account ({clash.name}).", "error")
                 return redirect(url_for("admin.residents"))
             if ms.user_id == current_user.id and role != "admin":
                 flash("You can't remove your own admin role. Ask another admin to do it.", "error")
                 return redirect(url_for("admin.residents"))
-            user.name, user.email, user.phone = name, email, request.form.get("phone", "").strip()
+            user.name, user.email, user.phone = name, new_email, phone
             ms.role = role
             if role == "guard":
                 ms.flat_id = None
@@ -139,36 +262,31 @@ def residents():
                                    title=f"New password for {ms.user.name}")
         elif action == "import":
             f = request.files.get("csv")
-            if not f:
+            if not f or not f.filename:
                 flash("Choose a CSV file.", "error")
                 return redirect(url_for("admin.residents"))
-            reader = csv.DictReader(io.StringIO(f.read().decode("utf-8-sig")))
-            added, errors, creds = 0, [], []
-            for i, row in enumerate(reader, start=2):
-                row = {k.strip().lower(): (v or "").strip() for k, v in row.items() if k}
-                role = row.get("role", "owner").lower() or "owner"
-                flat = None
-                if role != "guard":
-                    if not row.get("flat"):
-                        errors.append(f"row {i}: flat number missing")
-                        continue
-                    flat = _get_or_create_flat(row.get("block", ""), row["flat"])
-                    if row.get("area_sqft", "").isdigit():
-                        flat.area_sqft = int(row["area_sqft"])
-                if not row.get("email"):
-                    continue
-                ms, temp, err = _add_member(row.get("name", ""), row.get("email", ""), row.get("phone", ""), role, flat)
-                if err:
-                    errors.append(f"row {i}: {err}")
-                else:
-                    added += 1
-                    if temp:
-                        creds.append(_cred(ms.user, temp))
-            db.session.commit()
-            flash(f"Imported {added} member(s)." + (f" Issues: {'; '.join(errors[:5])}" if errors else ""),
-                  "success" if not errors else "error")
+            raw = f.read()
+            try:
+                text = raw.decode("utf-8-sig")
+            except UnicodeDecodeError:
+                text = raw.decode("cp1252", errors="replace")  # Excel "CSV" saved in Windows encoding
+            rows = _parse_csv(text)
+            if not rows:
+                flash("No rows found in that file. Check it has the header line: block,flat,area_sqft,name,email,phone,role", "error")
+                return redirect(url_for("admin.residents"))
+            return render_template("admin/import_preview.html", rows=rows, rows_json=json.dumps(rows),
+                                   n_conflicts=sum(1 for r in rows if r["conflict"] and not r["error"]),
+                                   n_errors=sum(1 for r in rows if r["error"]))
+        elif action == "import_confirm":
+            rows = json.loads(request.form.get("rows", "[]"))
+            decisions = {k[2:]: v for k, v in request.form.items() if k.startswith("d_")}
+            added, skipped, replaced, problems, creds = _apply_import(rows, decisions)
+            msg = f"Import finished: {added} added, {skipped} skipped" + (f", {replaced} old member(s) replaced" if replaced else "") + "."
+            if problems:
+                msg += " Problems: " + "; ".join(problems[:5])
+            flash(msg, "error" if problems else "success")
             if creds:
-                return render_template("admin/credentials.html", creds=creds, title=f"{len(creds)} new accounts")
+                return render_template("admin/credentials.html", creds=creds, title=f"{len(creds)} new sign-ins")
         elif action == "remove":
             ms = db.session.get(Membership, request.form.get("membership_id", type=int))
             if ms and ms.society_id == sid() and ms.user_id != current_user.id:
@@ -207,7 +325,22 @@ def residents():
             db.session.commit()
             db.session.refresh(flat)
             flash(f"Flat {flat.label} updated.", "success")
-        return redirect(request.referrer or url_for("admin.residents"))
+        elif action in ("delete_flats", "clear_members"):
+            ids = request.form.getlist("flat_ids", type=int)
+            flats = [f for f in Flat.query.filter(Flat.id.in_(ids)).all() if f.society_id == sid()] if ids else []
+            if not flats:
+                flash("Tick at least one flat first.", "error")
+                return redirect(url_for("admin.residents"))
+            if action == "clear_members":
+                n = sum(_remove_members_of(f) for f in flats)
+                db.session.commit()
+                flash(f"Removed {n} member(s) from {len(flats)} flat(s). The flats and their bills are kept.", "success")
+            else:
+                done = [f.label for f in flats if _delete_flat(f)]
+                db.session.commit()
+                kept = len(flats) - len(done)
+                flash(f"Deleted {len(done)} flat(s)." + (f" {kept} skipped because it's your own flat." if kept else ""), "success")
+        return redirect(url_for("admin.residents", q=request.args.get("q") or None))
 
     q = request.args.get("q", "").strip()
     flats = _sorted_flats(sid())
@@ -217,8 +350,10 @@ def residents():
         by_flat.setdefault(ms.flat_id, []).append(ms)
     if q:
         ql = q.lower()
+        qd = normalize_phone(q)
         flats = [f for f in flats if ql in f.label.lower()
-                 or any(ql in ms.user.name.lower() or ql in ms.user.email.lower() for ms in by_flat.get(f.id, []))]
+                 or any(ql in ms.user.name.lower() or ql in ms.user.display_email.lower()
+                        or (qd and qd in normalize_phone(ms.user.phone)) for ms in by_flat.get(f.id, []))]
     staff = [ms for ms in members if ms.flat_id is None]
     return render_template("admin/residents.html", flats=flats, by_flat=by_flat, staff=staff, roles=ROLES, q=q)
 
@@ -226,8 +361,8 @@ def residents():
 @bp.route("/residents/template.csv")
 def residents_template():
     data = ("block,flat,area_sqft,name,email,phone,role\n"
-            ",101,1150,Asha Rao,asha@example.com,9876500001,owner\n"
-            "A,102,1050,Ravi Kumar,ravi@example.com,9876500002,tenant\n")
+            ",101,1150,Asha Rao,,9876500001,owner\n"
+            ",102,1050,Ravi Kumar,ravi@example.com,9876500002,tenant\n")
     return Response(data, mimetype="text/csv",
                     headers={"Content-Disposition": "attachment; filename=residents_template.csv"})
 

@@ -4,7 +4,7 @@
 <div class="grid g2">
 <form method="post" class="card card-pad">
   <div class="field"><label>Name</label><input type="text" name="name" value="{{ current_user.name }}" required></div>
-  <div class="field"><label>Email</label><input type="email" value="{{ current_user.email }}" disabled></div>
+  <div class="field"><label>Sign-in</label><input type="text" value="{{ current_user.display_email or ('Mobile ' ~ current_user.phone) }}" disabled></div>
   <div class="field"><label>Phone</label><input type="tel" name="phone" value="{{ current_user.phone or '' }}"></div>
   <h3 style="margin:20px 0 10px">Change password</h3>
   <div class="field"><label>Current password</label><input type="password" name="current_password"></div>

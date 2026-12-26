@@ -5,11 +5,11 @@
   <div class="who">
     <b>{{ ms.user.name }}</b> <span class="badge b-brand" style="text-transform:capitalize">{{ ms.role }}</span>
     {% if ms.user.must_change_password %}<span class="badge b-warn" title="Hasn't signed in and set a password yet">Not signed in yet</span>{% endif %}
-    <div class="muted small">{{ ms.user.email }}{% if ms.user.phone %} · {{ ms.user.phone }}{% endif %}</div>
+    <div class="muted small">{{ ms.user.display_email or 'Signs in with mobile' }}{% if ms.user.phone %} · {{ ms.user.phone }}{% endif %}</div>
   </div>
   <div class="actions">
     <button type="button" class="btn btn-ghost btn-sm" title="Edit details"
-      onclick='editMember({{ {"id": ms.id, "name": ms.user.name, "email": ms.user.email, "phone": ms.user.phone or "", "role": ms.role,
+      onclick='editMember({{ {"id": ms.id, "name": ms.user.name, "email": ms.user.display_email, "phone": ms.user.phone or "", "role": ms.role,
                              "block": f.block.name if f else "", "number": f.number if f else ""}|tojson }})'>{{ icon('pencil') }} Edit</button>
     <form method="post" onsubmit="return confirm('Create a new temporary password for {{ ms.user.name }}? Their current password will stop working.')">
       <input type="hidden" name="action" value="reset_password"><input type="hidden" name="membership_id" value="{{ ms.id }}">
@@ -26,6 +26,8 @@
 .member:last-child{border-bottom:0}
 .member .who{flex:1;min-width:0}
 .member .actions{flex-wrap:nowrap}
+.bulkbar{display:flex;gap:12px;align-items:center;padding:10px 16px;margin-bottom:10px;position:sticky;top:76px;z-index:5;flex-wrap:wrap}
+.bulkbar.on{border-color:var(--accent);background:#fffaf0}
 .flatrow{display:grid;grid-template-columns:150px 1fr;gap:16px;padding:14px 20px;border-bottom:1px solid var(--line)}
 .flatrow:last-child{border-bottom:0}
 @media (max-width:860px){.flatrow{grid-template-columns:1fr}.member{flex-wrap:wrap}.member .actions{width:100%;padding-left:44px}}
@@ -34,13 +36,21 @@
 <div class="crumbs">Administration / Residents & flats</div>
 <div class="page-head"><div><h1>Residents & flats</h1><p>{{ flats|length }} flats shown. Add people, edit their details, or give them a new password.</p></div>
   <div class="actions"><button class="btn btn-ghost" onclick="openModal('m-import')">{{ icon('upload') }} Import CSV</button><button class="btn btn-ghost" onclick="openModal('m-flat')">{{ icon('home') }} Add flat</button><button class="btn btn-accent" onclick="openModal('m-add')">{{ icon('plus') }} Add member</button></div></div>
-<form class="filters" method="get"><div class="field" style="flex:1"><label>Search</label><input type="search" name="q" value="{{ q }}" placeholder="Flat, name or email"></div><button class="btn btn-primary">Search</button></form>
+<form class="filters" method="get"><div class="field" style="flex:1"><label>Search</label><input type="search" name="q" value="{{ q }}" placeholder="Flat, name, email or mobile"></div><button class="btn btn-primary">Search</button></form>
 
+<form method="post" id="bulk-form" onsubmit="return confirmBulk(event)"><input type="hidden" name="action" id="bulk-action"></form>
+<div class="card bulkbar" id="bulkbar">
+  <label class="check" style="margin:0"><input type="checkbox" id="pickall" onchange="document.querySelectorAll('.pick').forEach(c=>c.checked=this.checked);updBulk()"> Select all shown</label>
+  <span class="muted small" id="bulkcount">0 selected</span>
+  <span style="flex:1"></span>
+  <button type="button" class="btn btn-ghost btn-sm" onclick="bulk('clear_members')" disabled>{{ icon('users') }} Remove people</button>
+  <button type="button" class="btn btn-danger btn-sm" onclick="bulk('delete_flats')" disabled>{{ icon('trash') }} Delete flats</button>
+</div>
 <div class="card">
 {% for f in flats %}
   <div class="flatrow">
     <div>
-      <b style="font-size:16px">{{ f.label }}</b>
+      <label class="check" style="font-weight:700;font-size:16px;margin:0"><input type="checkbox" class="pick" name="flat_ids" value="{{ f.id }}" form="bulk-form" onchange="updBulk()"> {{ f.label }}</label>
       <div class="muted small">{{ f.area_sqft or '–' }} sq ft{% if f.deposit %} · deposit {{ f.deposit|money }}{% endif %}</div>
       <button type="button" class="btn btn-ghost btn-sm" style="margin-top:6px"
         onclick='editFlat({{ {"id": f.id, "block": f.block.name, "number": f.number, "area": f.area_sqft or "", "deposit": f.deposit or ""}|tojson }})'>{{ icon('pencil') }} Edit flat</button>
@@ -59,15 +69,15 @@
 <div class="modal" id="m-add"><div class="modal-box"><div class="card-head"><h2>Add member</h2><button class="icon-btn" onclick="closeModal('m-add')">{{ icon('x') }}</button></div>
 <form method="post" class="card-body" id="add-form"><input type="hidden" name="action" value="add">
   <div class="row"><div class="field"><label>Full name</label><input type="text" name="name" required></div><div class="field"><label>Role</label><select name="role">{% for r in roles %}<option value="{{ r }}">{{ r|capitalize }}</option>{% endfor %}</select></div></div>
-  <div class="row"><div class="field"><label>Email (used to sign in)</label><input type="email" name="email" required></div><div class="field"><label>Mobile (for WhatsApp)</label><input type="tel" name="phone" placeholder="98765 43210"></div></div>
+  <div class="row"><div class="field"><label>Mobile (used to sign in & WhatsApp)</label><input type="tel" name="phone" placeholder="98765 43210"></div><div class="field"><label>Email <span class="muted">(optional)</span></label><input type="email" name="email"></div></div>
   <div class="row"><div class="field"><label>Block / tower <span class="muted">(leave empty if none)</span></label><input type="text" name="block"></div><div class="field"><label>Flat no.</label><input type="text" name="number" placeholder="104"></div></div>
-  <p class="muted small">Leave Block empty if your society has only one building. Guards don't need a flat. A temporary password is created and shown on the next screen, with a ready-made WhatsApp message.</p>
+  <p class="muted small">Leave Block empty if your society has only one building. Guards don't need a flat. They can sign in with their mobile number or email. A temporary password is created and shown on the next screen, with a ready-made WhatsApp message.</p>
   <button class="btn btn-primary">Add & create sign-in</button></form></div></div>
 
 <div class="modal" id="m-edit"><div class="modal-box"><div class="card-head"><h2>Edit member</h2><button class="icon-btn" onclick="closeModal('m-edit')">{{ icon('x') }}</button></div>
 <form method="post" class="card-body" id="edit-form"><input type="hidden" name="action" value="edit_member"><input type="hidden" name="membership_id">
   <div class="row"><div class="field"><label>Full name</label><input type="text" name="name" required></div><div class="field"><label>Role</label><select name="role">{% for r in roles %}<option value="{{ r }}">{{ r|capitalize }}</option>{% endfor %}</select></div></div>
-  <div class="row"><div class="field"><label>Email (used to sign in)</label><input type="email" name="email" required></div><div class="field"><label>Mobile</label><input type="tel" name="phone"></div></div>
+  <div class="row"><div class="field"><label>Mobile (used to sign in)</label><input type="tel" name="phone"></div><div class="field"><label>Email <span class="muted">(optional)</span></label><input type="email" name="email"></div></div>
   <div class="row"><div class="field"><label>Block / tower <span class="muted">(optional)</span></label><input type="text" name="block"></div><div class="field"><label>Flat no.</label><input type="text" name="number"></div></div>
   <p class="muted small">Change the flat number to <b>move this person</b> to a different flat. To rename a flat itself (for example C-104 to 104), use <b>Edit flat</b> instead, so its bills stay with it. To give them a new password, use the <b>Password</b> button instead.</p>
   <button class="btn btn-primary">Save changes</button></form></div></div>
@@ -77,7 +87,8 @@
   <div class="row"><div class="field"><label>Block / tower <span class="muted">(optional)</span></label><input type="text" name="block"></div><div class="field"><label>Flat no.</label><input type="text" name="number" required></div></div>
   <div class="row"><div class="field"><label>Area (sq ft)</label><input type="number" name="area_sqft" min="0"></div><div class="field"><label>Security deposit (₹)</label><input type="number" name="deposit" min="0" step="0.01"></div></div>
   <p class="muted small">Area is used when billing by rate per sq ft. Residents and invoices stay linked to the flat.</p>
-  <button class="btn btn-primary">Save flat</button></form></div></div>
+  <div class="actions" style="justify-content:space-between"><button class="btn btn-primary">Save flat</button>
+    <button type="button" class="btn btn-danger" onclick="deleteOne()">{{ icon('trash') }} Delete this flat</button></div></form></div></div>
 
 <div class="modal" id="m-flat"><div class="modal-box"><div class="card-head"><h2>Add flat</h2><button class="icon-btn" onclick="closeModal('m-flat')">{{ icon('x') }}</button></div>
 <form method="post" class="card-body"><input type="hidden" name="action" value="flat">
@@ -85,11 +96,23 @@
 
 <div class="modal" id="m-import"><div class="modal-box"><div class="card-head"><h2>Import residents from CSV</h2><button class="icon-btn" onclick="closeModal('m-import')">{{ icon('x') }}</button></div>
 <form method="post" enctype="multipart/form-data" class="card-body"><input type="hidden" name="action" value="import">
-  <p class="muted small">Columns: <code>block, flat, area_sqft, name, email, phone, role</code>. Leave <code>block</code> empty if there's only one building. Flats are created automatically, and everyone gets a temporary password. <a href="{{ url_for('admin.residents_template') }}">Download template</a></p>
+  <p class="muted small">Columns: <code>block, flat, area_sqft, name, email, phone, role</code>. Leave <code>block</code> empty if there's only one building, and <code>email</code> empty for people who'll sign in with their mobile number. You'll see a preview first and can choose what to do with flats that already have people. <a href="{{ url_for('admin.residents_template') }}">Download template</a></p>
   <div class="field"><input type="file" name="csv" accept=".csv" required></div><button class="btn btn-primary">Import</button></form></div></div>
 {% endblock %}
 {% block scripts %}<script>
 function editMember(d){const f=document.getElementById('edit-form');f.membership_id.value=d.id;f.name.value=d.name;f.email.value=d.email;f.phone.value=d.phone;f.role.value=d.role;f.block.value=d.block;f.number.value=d.number;openModal('m-edit');}
 function editFlat(d){const f=document.getElementById('flat-form');f.flat_id.value=d.id;f.block.value=d.block;f.number.value=d.number;f.area_sqft.value=d.area;f.deposit.value=d.deposit;openModal('m-editflat');}
+function updBulk(){const n=document.querySelectorAll('.pick:checked').length;document.getElementById('bulkcount').textContent=n+' selected';
+ document.querySelectorAll('#bulkbar button').forEach(b=>b.disabled=!n);document.getElementById('bulkbar').classList.toggle('on',n>0);}
+function bulk(a){const n=document.querySelectorAll('.pick:checked').length;
+ const msg=a==='delete_flats'?`Delete ${n} flat(s)? This also deletes their bills, payments, bookings, visitor logs and complaints. This can't be undone.`
+   :`Remove all people from ${n} flat(s)? The flats and their bills are kept.`;
+ if(!confirm(msg))return;document.getElementById('bulk-action').value=a;document.getElementById('bulk-form').submit();}
+function confirmBulk(){return true;}
+function deleteOne(){const id=document.getElementById('flat-form').flat_id.value;
+ if(!confirm("Delete this flat? Its bills, payments, bookings, visitor logs and complaints are deleted too. This can't be undone."))return;
+ const f=document.getElementById('bulk-form');f.querySelectorAll('.one').forEach(e=>e.remove());
+ const i=document.createElement('input');i.type='hidden';i.name='flat_ids';i.value=id;i.className='one';f.appendChild(i);
+ document.querySelectorAll('.pick').forEach(c=>c.checked=false);document.getElementById('bulk-action').value='delete_flats';f.submit();}
 function addTo(b,n){const f=document.getElementById('add-form');f.block.value=b;f.number.value=n;openModal('m-add');}
 </script>{% endblock %}

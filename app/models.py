@@ -41,6 +41,17 @@ class Flat(db.Model):
         return f"{self.block.name}-{self.number}" if self.block and self.block.name else self.number
 
 
+NOMAIL_DOMAIN = "nomail.local"  # placeholder email for people who sign in with their mobile number
+
+
+def normalize_phone(raw):
+    """Keep digits only; drop a leading 91 country code from 12-digit Indian numbers."""
+    d = "".join(ch for ch in (raw or "") if ch.isdigit())
+    if len(d) == 12 and d.startswith("91"):
+        d = d[2:]
+    return d
+
+
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(120), nullable=False)
@@ -55,6 +66,14 @@ class User(UserMixin, db.Model):
 
     def check_password(self, pw):
         return bool(self.password_hash) and check_password_hash(self.password_hash, pw)
+
+    @property
+    def has_email(self):
+        return bool(self.email) and not self.email.endswith("@" + NOMAIL_DOMAIN)
+
+    @property
+    def display_email(self):
+        return self.email if self.has_email else ""
 
     @property
     def initials(self):

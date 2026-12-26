@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% from "_macros.html" import icon %}{% block title %}Check import{% endblock %}
+{% block content %}
+<div class="crumbs"><a href="{{ url_for('admin.residents') }}">Residents & flats</a> / Check import</div>
+<div class="page-head"><div><h1>Check before importing</h1>
+  <p>{{ rows|length }} row(s) found{% if n_conflicts %} · <b style="color:var(--warn)">{{ n_conflicts }} flat(s) already have people</b>{% endif %}{% if n_errors %} · <b style="color:var(--bad)">{{ n_errors }} row(s) will be skipped</b>{% endif %}. Nothing is saved until you press <b>Import</b>.</p></div></div>
+
+<form method="post" action="{{ url_for('admin.residents') }}">
+  <input type="hidden" name="action" value="import_confirm">
+  <input type="hidden" name="rows" value="{{ rows_json }}">
+
+  {% if n_conflicts %}
+  <div class="card card-pad" style="margin-bottom:16px;border-color:#f3d39a;background:#fffaf0">
+    <h2 style="margin-bottom:6px">{{ icon('alert') }} Some flats already have people</h2>
+    <p class="muted" style="margin:0 0 12px">Choose what to do with them. You can still change individual rows in the table below.</p>
+    <div class="actions">
+      <button type="button" class="btn btn-ghost" onclick="setAll('overwrite')"><b>Overwrite</b> &nbsp;replace the existing people</button>
+      <button type="button" class="btn btn-ghost" onclick="setAll('skip')"><b>Ignore</b> &nbsp;keep existing, skip these rows</button>
+      <button type="button" class="btn btn-ghost" onclick="setAll('add')"><b>Add as well</b> &nbsp;keep existing and add this person too</button>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="card table-wrap">
+    <table class="t">
+      <thead><tr><th>Line</th><th>Flat</th><th>Name</th><th>Sign-in</th><th>Role</th><th>Status</th><th>If flat has people</th></tr></thead>
+      <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="muted">{{ r.line }}</td>
+        <td class="nowrap"><b>{{ (r.block ~ '-' if r.block else '') ~ r.flat }}</b>{% if r.area %}<div class="muted small">{{ r.area }} sq ft</div>{% endif %}</td>
+        <td>{{ r.name or '—' }}</td>
+        <td class="small">{{ r.email or ('Mobile ' ~ r.phone if r.phone else '—') }}</td>
+        <td style="text-transform:capitalize">{{ r.role }}</td>
+        <td>
+          {% if r.error %}<span class="badge b-bad">{{ r.error }}</span>
+          {% elif r.conflict %}<span class="badge b-warn">Flat has: {{ r.conflict }}</span>
+          {% else %}<span class="badge b-ok">New</span>{% endif %}
+        </td>
+        <td>
+          {% if r.conflict and not r.error %}
+          <select name="d_{{ loop.index0 }}" class="decision" style="min-width:170px">
+            <option value="overwrite">Overwrite</option>
+            <option value="skip" selected>Ignore (skip)</option>
+            <option value="add">Add as well</option>
+          </select>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="actions" style="margin-top:16px">
+    <button class="btn btn-accent">{{ icon('upload') }} Import</button>
+    <a class="btn btn-ghost" href="{{ url_for('admin.residents') }}">Cancel</a>
+  </div>
+  <p class="muted small" style="margin-top:10px">People without an email sign in with their <b>mobile number</b>. Everyone new gets a temporary password on the next screen, ready to send on WhatsApp.</p>
+</form>
+{% endblock %}
+{% block scripts %}<script>
+function setAll(v){document.querySelectorAll('select.decision').forEach(s=>s.value=v);}
+</script>{% endblock %}

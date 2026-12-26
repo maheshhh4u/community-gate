@@ -22,7 +22,7 @@
       <p class="muted" style="margin:6px 0 22px">Sign in to your community account.</p>
       {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, msg in msgs %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}{% endwith %}
       <form method="post">
-        <div class="field"><label>Email</label><input type="email" name="email" id="email" required autofocus></div>
+        <div class="field"><label>Email or mobile number</label><input type="text" name="email" id="email" required autofocus autocomplete="username" placeholder="e.g. 98765 43210"></div>
         <div class="field"><label>Password</label><input type="password" name="password" id="password" required></div>
         <div class="field"><label class="check"><input type="checkbox" name="remember"> Keep me signed in</label></div>
         <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px">Sign in</button>

@@ -1,7 +1,21 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app
 from flask_login import login_user, logout_user, login_required, current_user
 from ..extensions import db
-from ..models import User, Membership
+from ..models import User, Membership, normalize_phone
+
+
+def find_user(login_id):
+    """Find an account by email or by mobile number."""
+    login_id = (login_id or "").strip()
+    if not login_id:
+        return None
+    if "@" in login_id:
+        return User.query.filter(db.func.lower(User.email) == login_id.lower()).first()
+    digits = normalize_phone(login_id)
+    if len(digits) < 6:
+        return None
+    matches = [u for u in User.query.filter(User.phone.isnot(None)).all() if normalize_phone(u.phone) == digits]
+    return matches[0] if len(matches) == 1 else None
 
 bp = Blueprint("auth", __name__)
 
@@ -19,8 +33,8 @@ def login():
     if current_user.is_authenticated:
         return redirect(url_for("main.home"))
     if request.method == "POST":
-        email = request.form.get("email", "").strip().lower()
-        user = User.query.filter(db.func.lower(User.email) == email).first()
+        login_id = request.form.get("email", "").strip()
+        user = find_user(login_id)
         if user and user.check_password(request.form.get("password", "")):
             if not user.memberships:
                 flash("Your account is not linked to any society yet. Contact your society admin.", "error")
@@ -28,7 +42,7 @@ def login():
             login_user(user, remember=bool(request.form.get("remember")))
             session["mid"] = user.memberships[0].id
             return redirect(request.args.get("next") or url_for("main.home"))
-        flash("Email or password is incorrect.", "error")
+        flash("Email/mobile number or password is incorrect.", "error")
     return render_template("auth/login.html")
 
 
