@@ -48,6 +48,26 @@ def nav_for(m):
     return groups
 
 
+def _add_missing_columns():
+    """Tiny migration step: add columns that exist in the models but not yet in the database,
+    so new versions can be deployed over an existing database without losing data."""
+    from sqlalchemy import inspect, text
+    insp = inspect(db.engine)
+    for table in db.metadata.sorted_tables:
+        if not insp.has_table(table.name):
+            continue
+        have = {c["name"] for c in insp.get_columns(table.name)}
+        for col in table.columns:
+            if col.name in have:
+                continue
+            sql = f'ALTER TABLE "{table.name}" ADD COLUMN "{col.name}" {col.type.compile(db.engine.dialect)}'
+            if col.default is not None and getattr(col.default, "is_scalar", False):
+                v = col.default.arg
+                sql += " DEFAULT " + (("TRUE" if v else "FALSE") if isinstance(v, bool) else repr(v))
+            db.session.execute(text(sql))
+    db.session.commit()
+
+
 def create_app(test_config=None):
     app = Flask(__name__, instance_path=os.path.join(BASE_DIR, "instance"))
     app.config.update(
@@ -61,6 +81,10 @@ def create_app(test_config=None):
         app.config.update(test_config)
     os.makedirs(app.instance_path, exist_ok=True)
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
+    # Behind nginx: trust its X-Forwarded-Proto/Host so links use https://your-domain
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
     db.init_app(app)
     login_manager.init_app(app)
@@ -100,6 +124,7 @@ def create_app(test_config=None):
 
     with app.app_context():
         db.create_all()
+        _add_missing_columns()
         from .seed import seed_if_empty
         if os.environ.get("SEED_DEMO", "1") != "0":
             seed_if_empty()

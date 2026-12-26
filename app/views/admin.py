@@ -38,6 +38,16 @@ def _get_or_create_flat(block_name, number):
     return flat
 
 
+def _temp_password():
+    """Easy-to-read temporary password, e.g. 'Gate-7kq4m2' (no 0/O or 1/l confusion)."""
+    alphabet = "abcdefghjkmnpqrstuvwxyz23456789"
+    return "Gate-" + "".join(secrets.choice(alphabet) for _ in range(6))
+
+
+def _cred(user, password):
+    return {"name": user.name, "email": user.email, "phone": user.phone or "", "password": password}
+
+
 def _add_member(name, email, phone, role, flat):
     """Returns (membership, temp_password or None, error)."""
     email = email.strip().lower()
@@ -46,8 +56,8 @@ def _add_member(name, email, phone, role, flat):
     user = User.query.filter(db.func.lower(User.email) == email).first()
     temp = None
     if not user:
-        temp = secrets.token_urlsafe(6)
-        user = User(name=name.strip(), email=email, phone=phone.strip())
+        temp = _temp_password()
+        user = User(name=name.strip(), email=email, phone=phone.strip(), must_change_password=True)
         user.set_password(temp)
         db.session.add(user)
         db.session.flush()
@@ -55,9 +65,16 @@ def _add_member(name, email, phone, role, flat):
                                         flat_id=flat.id if flat else None, role=role).first()
     if exists:
         return None, None, f"{email} already has that role."
-    ms = Membership(user_id=user.id, society_id=sid(), flat_id=flat.id if flat else None, role=role)
+    ms = Membership(user=user, society_id=sid(), flat=flat, role=role)
     db.session.add(ms)
     return ms, temp, None
+
+
+def _my_membership(mid):
+    ms = db.session.get(Membership, mid)
+    if not ms or ms.society_id != sid():
+        abort(404)
+    return ms
 
 
 @bp.route("/residents", methods=["GET", "POST"])
@@ -79,8 +96,47 @@ def residents():
                 db.session.rollback()
             else:
                 db.session.commit()
-                flash(f"Added {ms.user.name}." + (f" Temporary password: {temp}" if temp else
-                                                   " (existing account linked)"), "success")
+                if temp:
+                    return render_template("admin/credentials.html", creds=[_cred(ms.user, temp)],
+                                           title=f"{ms.user.name} added")
+                flash(f"{ms.user.name} already had an account, so it was linked to "
+                      f"{ms.flat.label if ms.flat else 'the society'}. They sign in with their existing password.", "success")
+        elif action == "edit_member":
+            ms = _my_membership(request.form.get("membership_id", type=int))
+            user = ms.user
+            email = request.form.get("email", "").strip().lower()
+            name = request.form.get("name", "").strip()
+            role = request.form.get("role", ms.role)
+            if not name or not email or role not in ROLES:
+                flash("Name, email and role are required.", "error")
+                return redirect(url_for("admin.residents"))
+            clash = User.query.filter(db.func.lower(User.email) == email, User.id != user.id).first()
+            if clash:
+                flash(f"{email} is already used by another account.", "error")
+                return redirect(url_for("admin.residents"))
+            if ms.user_id == current_user.id and role != "admin":
+                flash("You can't remove your own admin role. Ask another admin to do it.", "error")
+                return redirect(url_for("admin.residents"))
+            user.name, user.email, user.phone = name, email, request.form.get("phone", "").strip()
+            ms.role = role
+            if role == "guard":
+                ms.flat_id = None
+            elif request.form.get("block") and request.form.get("number"):
+                ms.flat_id = _get_or_create_flat(request.form["block"], request.form["number"]).id
+            elif ms.flat_id is None:
+                flash("Residents need a block and flat number.", "error")
+                db.session.rollback()
+                return redirect(url_for("admin.residents"))
+            db.session.commit()
+            flash(f"Saved changes for {user.name}.", "success")
+        elif action == "reset_password":
+            ms = _my_membership(request.form.get("membership_id", type=int))
+            temp = _temp_password()
+            ms.user.set_password(temp)
+            ms.user.must_change_password = True
+            db.session.commit()
+            return render_template("admin/credentials.html", creds=[_cred(ms.user, temp)],
+                                   title=f"New password for {ms.user.name}")
         elif action == "import":
             f = request.files.get("csv")
             if not f:
@@ -100,7 +156,6 @@ def residents():
                     if row.get("area_sqft", "").isdigit():
                         flat.area_sqft = int(row["area_sqft"])
                 if not row.get("email"):
-                    added += 0
                     continue
                 ms, temp, err = _add_member(row.get("name", ""), row.get("email", ""), row.get("phone", ""), role, flat)
                 if err:
@@ -108,24 +163,47 @@ def residents():
                 else:
                     added += 1
                     if temp:
-                        creds.append((row.get("email"), temp))
+                        creds.append(_cred(ms.user, temp))
             db.session.commit()
             flash(f"Imported {added} member(s)." + (f" Issues: {'; '.join(errors[:5])}" if errors else ""),
                   "success" if not errors else "error")
             if creds:
-                return render_template("admin/import_result.html", creds=creds)
+                return render_template("admin/credentials.html", creds=creds, title=f"{len(creds)} new accounts")
         elif action == "remove":
             ms = db.session.get(Membership, request.form.get("membership_id", type=int))
             if ms and ms.society_id == sid() and ms.user_id != current_user.id:
                 db.session.delete(ms)
                 db.session.commit()
-                flash("Member removed.", "success")
+                flash("Member removed from the flat.", "success")
         elif action == "flat":
             flat = _get_or_create_flat(request.form.get("block", ""), request.form.get("number", ""))
             flat.area_sqft = request.form.get("area_sqft", type=int) or flat.area_sqft
             db.session.commit()
             flash(f"Flat {flat.label} saved.", "success")
-        return redirect(url_for("admin.residents"))
+        elif action == "edit_flat":
+            flat = get_scoped(Flat, request.form.get("flat_id", type=int))
+            bname = request.form.get("block", "").strip()
+            number = request.form.get("number", "").strip()
+            if not bname or not number:
+                flash("Block and flat number are required.", "error")
+                return redirect(url_for("admin.residents"))
+            blk = Block.query.filter_by(society_id=sid(), name=bname).first()
+            if not blk:
+                blk = Block(society_id=sid(), name=bname)
+                db.session.add(blk)
+                db.session.flush()
+            dup = Flat.query.filter(Flat.society_id == sid(), Flat.block_id == blk.id, Flat.number == number,
+                                    Flat.id != flat.id).first()
+            if dup:
+                flash(f"Flat {bname}-{number} already exists.", "error")
+                db.session.rollback()
+                return redirect(url_for("admin.residents"))
+            flat.block_id, flat.number = blk.id, number
+            flat.area_sqft = request.form.get("area_sqft", type=int) or 0
+            flat.deposit = request.form.get("deposit", type=float) or 0
+            db.session.commit()
+            flash(f"Flat {flat.block.name}-{flat.number} updated.", "success")
+        return redirect(request.referrer or url_for("admin.residents"))
 
     q = request.args.get("q", "").strip()
     flats = Flat.query.join(Block).filter(Flat.society_id == sid()).order_by(Block.name, Flat.number).all()

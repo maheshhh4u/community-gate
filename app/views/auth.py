@@ -6,6 +6,14 @@ from ..models import User, Membership
 bp = Blueprint("auth", __name__)
 
 
+@bp.before_app_request
+def require_new_password():
+    if (current_user.is_authenticated and current_user.must_change_password
+            and request.endpoint not in ("auth.profile", "auth.logout", "static")):
+        flash("Welcome! Please set your own password to continue.", "info")
+        return redirect(url_for("auth.profile"))
+
+
 @bp.route("/login", methods=["GET", "POST"])
 def login():
     if current_user.is_authenticated:
@@ -60,6 +68,10 @@ def profile():
                 flash("New password must be at least 8 characters.", "error")
                 return redirect(url_for("auth.profile"))
             current_user.set_password(new)
+            current_user.must_change_password = False
+        elif current_user.must_change_password:
+            flash("Please set a new password (at least 8 characters).", "error")
+            return redirect(url_for("auth.profile"))
         db.session.commit()
         flash("Profile updated.", "success")
         return redirect(url_for("auth.profile"))

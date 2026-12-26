@@ -198,6 +198,28 @@ def test_all():
     r = c.post("/admin/residents", data={"action": "import", "csv": (io.BytesIO(csv_data), "r.csv")},
                content_type="multipart/form-data", follow_redirects=True)
     assert b"csv1@x.com" in r.data
+    # edit member, edit flat, reset password -> forced password change on first sign-in
+    with app.app_context():
+        from app.models import Membership, User
+        nm = Membership.query.join(User).filter(User.email == "new@x.com").first()
+        nm_id, fl_id = nm.id, nm.flat_id
+    r = c.post("/admin/residents", data={"action": "edit_member", "membership_id": nm_id, "name": "New Person Edited",
+                                        "email": "new2@x.com", "phone": "9876543210", "role": "owner", "block": "F", "number": "102"},
+               follow_redirects=True)
+    assert b"Saved changes" in r.data and b"New Person Edited" in r.data
+    r = c.post("/admin/residents", data={"action": "edit_flat", "flat_id": fl_id, "block": "F", "number": "101A", "area_sqft": "999"},
+               follow_redirects=True)
+    assert b"F-101A updated" in r.data
+    r = c.post("/admin/residents", data={"action": "reset_password", "membership_id": nm_id}, follow_redirects=True)
+    assert b"Send on WhatsApp" in r.data and b"wa.me/919876543210" in r.data
+    temp = re.search(rb'class="pw">([^<]+)<', r.data).group(1).decode()
+    c2 = app.test_client()
+    c2.post("/login", data={"email": "new2@x.com", "password": temp})
+    r = c2.get("/", follow_redirects=True)
+    assert b"set your own password" in r.data and b"Change password" in r.data
+    c2.post("/profile", data={"name": "New Person Edited", "current_password": temp, "new_password": "mynewpass1"})
+    assert c2.get("/").status_code == 200
+
     # amenity add + settings
     c.post("/admin/amenities", data={"name": "Tennis", "capacity": "2", "open_hour": "6", "close_hour": "21", "slot_minutes": "60"})
     with app.app_context():

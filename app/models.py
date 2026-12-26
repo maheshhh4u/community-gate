@@ -46,6 +46,7 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(160), unique=True, nullable=False)
     phone = db.Column(db.String(20))
     password_hash = db.Column(db.String(255))
+    must_change_password = db.Column(db.Boolean, default=False)
     created_at = db.Column(db.DateTime, default=now)
 
     def set_password(self, pw):
