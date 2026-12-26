@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, session
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app
 from flask_login import login_user, logout_user, login_required, current_user
 from ..extensions import db
 from ..models import User, Membership
@@ -26,9 +26,13 @@ def login():
 
 @bp.route("/logout")
 def logout():
-    logout_user()
+    # Clear our own session data first, then let Flask-Login log out. (Clearing the session
+    # after logout_user() wiped its "forget me" flag, so the "Keep me signed in" cookie survived.)
     session.clear()
-    return redirect(url_for("auth.login"))
+    logout_user()
+    resp = redirect(url_for("auth.login"))
+    resp.delete_cookie(current_app.config.get("REMEMBER_COOKIE_NAME", "remember_token"))
+    return resp
 
 
 @bp.route("/switch/<int:mid>")
