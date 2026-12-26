@@ -1,12 +1,13 @@
 {% from "_macros.html" import icon %}<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sign in · Community Gate</title>
+<title>Sign in · Knock-In</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}"></head>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+{% include "_head_brand.html" %}</head>
 <body>
 <div class="auth">
   <div class="auth-art">
-    <div class="brand" style="padding:0"><span class="brand-mark">{{ icon('shield') }}</span> Community Gate</div>
+    <div class="brand" style="padding:0"><img class="brand-logo" src="{{ url_for('static', filename='brand/logo-tile.png') }}" alt=""> Knock-In</div>
     <div>
       <h2>Your society's gate, notices, dues and bookings, in one place.</h2>
       <div class="feat"><span class="ic">{{ icon('door') }}</span> Approve visitors from anywhere</div>
@@ -14,10 +15,11 @@
       <div class="feat"><span class="ic">{{ icon('wrench') }}</span> Raise and track complaints</div>
       <div class="feat"><span class="ic">{{ icon('pool') }}</span> Book the gym, pool or party hall</div>
     </div>
-    <div class="small" style="color:#86aba6">Secure sign-in · Data stays with your society</div>
+    <div class="small" style="color:#93a3d0">Secure sign-in · Data stays with your society</div>
   </div>
   <div class="auth-form">
     <div class="box">
+      <img class="login-logo" src="{{ url_for('static', filename='brand/logo-full.png') }}" alt="Knock-In · Gate & Society">
       <h1>Welcome back</h1>
       <p class="muted" style="margin:6px 0 22px">Sign in to your community account.</p>
       {% with msgs = get_flashed_messages(with_categories=true) %}{% for cat, msg in msgs %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}{% endwith %}

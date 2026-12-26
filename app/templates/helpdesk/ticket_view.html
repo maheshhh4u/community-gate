@@ -31,7 +31,7 @@
   {% endif %}
   {% if t.status in ('Resolved','Closed') %}
     <div class="card card-pad">
-      {% if t.rating %}<h2>Your rating</h2><div style="font-size:24px;color:var(--accent)">{{ '★' * t.rating }}<span style="color:#d5dddc">{{ '★' * (5 - t.rating) }}</span></div>{% if t.feedback %}<p class="muted">{{ t.feedback }}</p>{% endif %}
+      {% if t.rating %}<h2>Your rating</h2><div style="font-size:24px;color:var(--accent)">{{ '★' * t.rating }}<span style="color:#d5dbe8">{{ '★' * (5 - t.rating) }}</span></div>{% if t.feedback %}<p class="muted">{{ t.feedback }}</p>{% endif %}
       {% elif t.raised_by == current_user.id %}
         <h2>How did we do?</h2>
         <form method="post"><input type="hidden" name="action" value="rate">

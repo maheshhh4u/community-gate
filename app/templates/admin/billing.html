@@ -13,7 +13,7 @@
   {% else %}<tr><td colspan="6">{{ empty('No invoices here.', 'invoice') }}</td></tr>{% endfor %}</tbody></table></div>
   {{ pager(page, 'admin.billing') }}
 </div>
-<div class="card"><div class="card-head"><h2>Top defaulters</h2></div>
+<div class="card"><div class="card-head"><h2>Top defaulters</h2><a class="small" href="{{ url_for('admin.defaulters') }}">See all →</a></div>
   {% for f, amt in defaulters %}<div class="list-item"><b style="flex:1">{{ f.label }}</b><span style="color:var(--bad);font-weight:700">{{ amt|money }}</span></div>
   {% else %}{{ empty('No overdue flats.', 'check') }}{% endfor %}</div>
 </div>

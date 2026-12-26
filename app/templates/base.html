@@ -2,16 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}Dashboard{% endblock %} · Community Gate</title>
+<title>{% block title %}Dashboard{% endblock %} · Knock-In</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+{% include "_head_brand.html" %}
 {% block head %}{% endblock %}
 </head>
 <body>
 <div class="shell">
   <aside class="side" id="side">
-    <div class="brand"><span class="brand-mark">{{ icon('shield') }}</span> Community Gate</div>
+    <div class="brand"><img class="brand-logo" src="{{ url_for('static', filename='brand/logo-tile.png') }}" alt=""> Knock-In</div>
     <div class="society-chip"><b>{{ m.society.name }}</b>{% if m.flat %}Flat {{ m.flat.label }} · {% endif %}<span style="text-transform:capitalize">{{ m.role }}</span></div>
     {% set parent = {'comms.view_post':'comms.posts','comms.new_post':'comms.posts','comms.view_poll':'comms.polls','comms.new_poll':'comms.polls',
       'comms.view_meeting':'comms.meetings','comms.new_meeting':'comms.meetings','comms.view_election':'comms.elections',

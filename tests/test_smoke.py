@@ -164,8 +164,14 @@ def test_all():
     ok(c, "/", "Outstanding dues")
     for u in ["/admin/residents", "/admin/residents?q=104", "/admin/billing", "/admin/billing?status=Overdue",
               "/admin/payments", "/admin/amenities", "/admin/approvals", "/admin/settings", "/gate/console",
-              "/communications/elections/new", "/admin/residents/template.csv", f"/helpdesk/{tid}"]:
+              "/communications/elections/new", "/admin/residents/template.csv", f"/helpdesk/{tid}",
+              "/admin/defaulters", "/admin/defaulters?sort=amount", "/admin/defaulters?sort=flat"]:
         ok(c, u)
+    r = c.get("/admin/defaulters")
+    assert b"Overdue dues" in r.data and b"Remind" in r.data and b"days" in r.data
+    r = c.get("/admin/defaulters?format=csv")
+    assert r.mimetype == "text/csv" and b"Days overdue" in r.data.splitlines()[0]
+    assert b"/admin/defaulters" in c.get("/").data  # dashboard links to it
     # verify the offline payment
     with app.app_context():
         pay = Payment.query.filter_by(status="Pending").first()

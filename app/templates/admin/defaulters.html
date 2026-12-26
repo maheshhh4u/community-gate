@@ -1,0 +1,69 @@
+{% extends "base.html" %}{% from "_macros.html" import icon, empty %}{% block title %}Overdue dues{% endblock %}
+{% block head %}<style>
+.age{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--grey-soft);margin-top:10px}
+.age span{display:block;height:100%}
+.a0{background:#f2c46b}.a1{background:#f9a602}.a2{background:#e8590c}.a3{background:#b42318}
+.days{font-weight:800;font-size:15px}
+details summary{cursor:pointer;color:var(--brand-2);font-size:13px;list-style:none}
+details summary::-webkit-details-marker{display:none}
+.invlist{margin-top:6px;font-size:13px;min-width:260px;text-align:left}
+.invlist div{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.invlist div:last-child{border-bottom:0}
+.invlist em{grid-column:1/-1;font-style:normal;color:var(--muted);font-size:12px}
+.statrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+</style>{% endblock %}
+{% block content %}
+<div class="crumbs">Administration / Overdue dues</div>
+<div class="page-head"><div><h1>Overdue dues</h1><p>Flats with unpaid invoices past their due date, as of {{ now.strftime('%d %b %Y') }}.</p></div>
+  <div class="actions"><a class="btn btn-ghost" href="{{ url_for('admin.defaulters', sort=sort, format='csv') }}">{{ icon('download') }} Download CSV</a>
+    <a class="btn btn-ghost" href="{{ url_for('admin.billing') }}">{{ icon('invoice') }} Billing</a></div></div>
+
+<div class="statrow">
+  <div class="card stat"><div class="k">Total overdue</div><div class="v bad">{{ totals.amount|money }}</div><div class="muted small">{{ totals.flats }} flat{{ '' if totals.flats == 1 else 's' }}</div></div>
+  {% for b in buckets %}
+  <div class="card stat"><div class="k"><i class="a{{ loop.index0 }}" style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px"></i>{{ b[0] }}</div><div class="v" style="font-size:22px">{{ totals.buckets[loop.index0]|money }}</div></div>
+  {% endfor %}
+</div>
+<div class="card card-pad" style="margin-bottom:18px;display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+  <div><span class="muted small">Overdue by age</span>
+    <div class="age" style="width:min(520px,80vw)">{% for v in totals.buckets %}{% if totals.amount %}<span class="a{{ loop.index0 }}" style="width:{{ (v / totals.amount * 100)|round(2) }}%" title="{{ buckets[loop.index0][0] }}: {{ v|money }}"></span>{% endif %}{% endfor %}</div></div>
+  <div class="legend" style="margin:0">{% for b in buckets %}<span><i class="a{{ loop.index0 }}"></i>{{ b[0] }} · {{ totals.buckets[loop.index0]|money }}</span>{% endfor %}</div>
+  {% if totals.pending %}<span class="badge b-warn">{{ totals.pending|money }} reported paid, awaiting your verification</span>{% endif %}
+</div>
+
+<div class="row" style="justify-content:space-between;margin-bottom:10px">
+  <div class="tabs" style="margin:0">{% for k, v in [('days','Longest overdue'),('amount','Highest amount'),('flat','Flat number')] %}<a class="{% if sort == k %}on{% endif %}" href="{{ url_for('admin.defaulters', sort=k) }}">{{ v }}</a>{% endfor %}</div>
+</div>
+
+<div class="card table-wrap">
+<table class="t">
+  <thead><tr><th>Flat</th><th>Residents</th><th class="right">Overdue</th><th>Overdue since</th><th>Days</th><th>Invoices</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  {% set site = request.url_root.rstrip('/') %}
+  <tr>
+    <td class="nowrap"><b style="font-size:15px">{{ r.flat.label }}</b></td>
+    <td>{% for u in r.people %}<div>{{ u.name }}{% if u.phone %} <span class="muted small">· {{ u.phone }}</span>{% endif %}</div>{% else %}<span class="muted">Vacant</span>{% endfor %}</td>
+    <td class="right nowrap"><b style="color:var(--bad)">{{ r.amount|money }}</b>{% if r.pending %}<div class="small" style="color:var(--warn)">{{ r.pending|money }} awaiting verification</div>{% endif %}</td>
+    <td class="nowrap">{{ r.oldest|d }}</td>
+    <td class="nowrap"><span class="days" style="color:{{ '#b42318' if r.days > 90 else '#e8590c' if r.days > 60 else '#c77c00' if r.days > 30 else 'inherit' }}">{{ r.days }}</span> <span class="muted small">days</span></td>
+    <td>
+      <details><summary>{{ r.count }} invoice{{ '' if r.count == 1 else 's' }} ▾</summary>
+        <div class="invlist">{% for i in r.invoices %}<div><span>{{ i.title }}</span><b>{{ i.amount|money }}</b><em>{{ i.days }} days{% if i.status != 'Unpaid' %} · {{ i.status }}{% endif %}</em></div>{% endfor %}</div>
+      </details>
+    </td>
+    <td class="right">
+      {% for u in r.people if u.phone %}
+        {% set digits = u.phone|replace(' ', '')|replace('-', '')|replace('+', '') %}
+        {% set wa = ('91' ~ digits) if digits|length == 10 else digits %}
+        {% set msg = "Dear " ~ u.name ~ ", this is a reminder from " ~ society.name ~ ". Maintenance dues of " ~ (r.amount|money) ~ " for flat " ~ r.flat.label ~ " are overdue since " ~ (r.oldest|d) ~ " (" ~ r.days ~ " days). Please pay in the app: " ~ site ~ " . Thank you." %}
+        <a class="btn btn-ok btn-sm" target="_blank" rel="noopener" href="https://wa.me/{{ wa }}?text={{ msg|urlencode }}" title="Send reminder to {{ u.name }}" style="margin:2px 0">{{ icon('chat') }} Remind {{ u.name.split()[0] }}</a>
+      {% endfor %}
+    </td>
+  </tr>
+  {% else %}<tr><td colspan="7">{{ empty('No overdue dues. Every flat is up to date.', 'check') }}</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted small" style="margin-top:10px">“Days” counts from the oldest unpaid invoice's due date. Payments that residents report as paid offline stay here until you verify them under <a href="{{ url_for('admin.payments') }}">Payment verification</a>.</p>
+{% endblock %}

@@ -23,7 +23,7 @@
 
 {% if admin_stats %}
 <div class="grid g4" style="margin-bottom:18px">
-  <div class="card stat"><span class="ic">{{ icon('rupee') }}</span><div class="k">Outstanding dues</div><div class="v">{{ admin_stats.outstanding|money }}</div><div class="muted small">{{ admin_stats.defaulters }} flats overdue</div></div>
+  <div class="card stat"><span class="ic">{{ icon('rupee') }}</span><div class="k">Outstanding dues</div><div class="v">{{ admin_stats.outstanding|money }}</div><div class="muted small"><a href="{{ url_for('admin.defaulters') }}">{{ admin_stats.defaulters }} flats overdue →</a></div></div>
   <div class="card stat"><span class="ic">{{ icon('check') }}</span><div class="k">Collected this month</div><div class="v">{{ admin_stats.collected|money }}</div><div class="muted small">verified payments</div></div>
   <div class="card stat"><span class="ic">{{ icon('wrench') }}</span><div class="k">Open complaints</div><div class="v">{{ admin_stats.open_tickets }}</div><div class="muted small"><a href="{{ url_for('helpdesk.tickets', status='Active') }}">View active</a></div></div>
   <div class="card stat"><span class="ic">{{ icon('users') }}</span><div class="k">Flats · residents</div><div class="v">{{ admin_stats.flats }} · {{ admin_stats.residents }}</div><div class="muted small">{{ admin_stats.visitors_today }} visitors today</div></div>

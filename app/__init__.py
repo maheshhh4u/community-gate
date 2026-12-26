@@ -40,6 +40,7 @@ def nav_for(m):
         groups.append(("Administration", [
             ("Residents & flats", "admin.residents", "users"),
             ("Billing", "admin.billing", "invoice"),
+            ("Overdue dues", "admin.defaulters", "alert"),
             ("Payment verification", "admin.payments", "check"),
             ("Amenity setup", "admin.amenities", "settings"),
             ("Approvals", "admin.approvals", "inbox"),

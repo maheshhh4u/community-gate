@@ -1,4 +1,4 @@
-# Community Gate
+# Knock-In · Gate & Society
 
 A society management app for apartment communities: gate/visitor management, notices and discussions,
 documents, opinion polls, events and meetings, elections and surveys, helpdesk complaints, amenity booking,

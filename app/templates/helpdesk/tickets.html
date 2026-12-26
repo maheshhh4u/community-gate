@@ -6,7 +6,7 @@
   {% if m.flat %}<a class="btn btn-accent" href="{{ url_for('helpdesk.new_ticket') }}">{{ icon('plus') }} Raise new ticket</a>{% endif %}</div>
 
 {% if not m.is_admin and m.flat %}
-<div class="card card-pad" style="display:flex;align-items:center;gap:16px;margin-bottom:16px;background:var(--brand-soft);border-color:#c9e2de">
+<div class="card card-pad" style="display:flex;align-items:center;gap:16px;margin-bottom:16px;background:var(--brand-soft);border-color:#c9d5f2">
   <span class="vic" style="background:#fff;color:var(--brand-2)">{{ icon('wrench') }}</span>
   <div style="flex:1"><b>Facing an issue?</b><div class="muted small">Electrical, plumbing, lift, housekeeping or security. The facility team is notified instantly.</div></div>
   <a class="btn btn-primary" href="{{ url_for('helpdesk.new_ticket') }}">Raise ticket</a>

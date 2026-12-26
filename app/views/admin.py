@@ -9,7 +9,7 @@ from ..extensions import db
 from ..models import (Society, Block, Flat, User, Membership, Invoice, Payment, Amenity, Post, Meeting,
                       Ticket, Visitor, Document, Folder, NOMAIL_DOMAIN, normalize_phone,
                       Booking)
-from ..helpers import _sorted_flats, sid, get_scoped, role_required, notify, flat_user_ids
+from ..helpers import _sorted_flats, _natural, sid, get_scoped, role_required, notify, flat_user_ids
 from .payments import settle, receipt_no
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -432,6 +432,64 @@ def billing():
             defaulters[i.flat] = defaulters.get(i.flat, 0) + i.amount
     return render_template("admin/billing.html", page=page, status=status, blocks=blocks, flats=flats,
                            defaulters=sorted(defaulters.items(), key=lambda x: -x[1])[:10])
+
+
+# ---------------- Overdue dues (defaulters) ----------------
+AGE_BUCKETS = [("0–30 days", 0, 30), ("31–60 days", 31, 60), ("61–90 days", 61, 90), ("90+ days", 91, 10 ** 6)]
+
+
+def _overdue_rows():
+    today = date.today()
+    invs = (Invoice.query.filter(Invoice.society_id == sid(), Invoice.status != "Paid", Invoice.due_on < today)
+            .order_by(Invoice.due_on).all())
+    by_flat = {}
+    for i in invs:
+        r = by_flat.setdefault(i.flat_id, {"flat": i.flat, "amount": 0.0, "count": 0, "oldest": i.due_on,
+                                           "pending": 0.0, "invoices": [], "buckets": [0.0] * len(AGE_BUCKETS)})
+        days = (today - i.due_on).days
+        r["amount"] += i.amount
+        r["count"] += 1
+        r["oldest"] = min(r["oldest"], i.due_on)
+        if i.status == "Pending Verification":
+            r["pending"] += i.amount
+        r["invoices"].append({"title": i.title, "amount": i.amount, "due": i.due_on, "days": days, "status": i.status})
+        for k, (_, lo, hi) in enumerate(AGE_BUCKETS):
+            if lo <= days <= hi:
+                r["buckets"][k] += i.amount
+    rows = []
+    for fid, r in by_flat.items():
+        r["days"] = (today - r["oldest"]).days
+        r["people"] = [ms.user for ms in Membership.query.filter_by(flat_id=fid).all() if ms.role in ("owner", "tenant", "admin")]
+        rows.append(r)
+    return rows
+
+
+@bp.route("/defaulters")
+def defaulters():
+    rows = _overdue_rows()
+    sort = request.args.get("sort", "days")
+    if sort == "amount":
+        rows.sort(key=lambda r: -r["amount"])
+    elif sort == "flat":
+        rows.sort(key=lambda r: _natural(r["flat"].label))
+    else:
+        rows.sort(key=lambda r: (-r["days"], -r["amount"]))
+    if request.args.get("format") == "csv":
+        out = io.StringIO()
+        w = csv.writer(out)
+        w.writerow(["Flat", "Residents", "Mobile", "Overdue amount", "Invoices", "Overdue since", "Days overdue"]
+                   + [b[0] for b in AGE_BUCKETS] + ["Awaiting verification"])
+        for r in rows:
+            w.writerow([r["flat"].label, "; ".join(u.name for u in r["people"]), "; ".join(u.phone or "" for u in r["people"]),
+                        f"{r['amount']:.2f}", r["count"], r["oldest"].isoformat(), r["days"]]
+                       + [f"{b:.2f}" for b in r["buckets"]] + [f"{r['pending']:.2f}"])
+        return Response(out.getvalue(), mimetype="text/csv",
+                        headers={"Content-Disposition": f"attachment; filename=overdue_dues_{date.today().isoformat()}.csv"})
+    totals = {"amount": sum(r["amount"] for r in rows), "flats": len(rows),
+              "buckets": [sum(r["buckets"][k] for r in rows) for k in range(len(AGE_BUCKETS))],
+              "pending": sum(r["pending"] for r in rows)}
+    return render_template("admin/defaulters.html", rows=rows, totals=totals, buckets=AGE_BUCKETS, sort=sort,
+                           society=db.session.get(Society, sid()))
 
 
 # ---------------- Payment verification ----------------
