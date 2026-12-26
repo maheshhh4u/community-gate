@@ -17,6 +17,11 @@ def nav_for(m):
     if m.role == "guard":
         groups.append(("Gate", [("Gate console", "gate.console", "shield")]))
         return groups
+    # Accounts sits right under Dashboard for everyone who has a flat
+    if m.flat_id:
+        groups.append(("Accounts", [("Society dues", "payments.dues", "rupee"),
+                                    ("Receipts", "payments.receipts", "receipt"),
+                                    ("Account statement", "payments.statement", "book")]))
     gate = ([("My visitors", "gate.my_visitors", "door")] if m.flat_id else []) + \
         ([("Gate console", "gate.console", "shield")] if m.is_admin else [])
     if gate:
@@ -31,10 +36,6 @@ def nav_for(m):
     groups.append(("Helpdesk", [("Complaints", "helpdesk.tickets", "wrench")]))
     groups.append(("Amenities", [("Book an amenity", "amenities.index", "pool"),
                                  ("My bookings", "amenities.my_bookings", "list")]))
-    if m.flat_id:
-        groups.append(("Accounts", [("Society dues", "payments.dues", "rupee"),
-                                    ("Receipts", "payments.receipts", "receipt"),
-                                    ("Account statement", "payments.statement", "book")]))
     if m.is_admin:
         groups.append(("Administration", [
             ("Residents & flats", "admin.residents", "users"),

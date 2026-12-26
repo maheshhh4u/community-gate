@@ -113,6 +113,11 @@ document.addEventListener('keydown', e => {
 });
 function toggleMenu(id){ document.querySelectorAll('.menu').forEach(m => { if (m.id !== id) m.classList.remove('open'); }); document.getElementById(id).classList.toggle('open'); }
 document.addEventListener('click', e => { if (!e.target.closest('.menu')) document.querySelectorAll('.menu').forEach(m => m.classList.remove('open')); });
+// label table cells with their column heading (used by the phone card layout)
+document.querySelectorAll('table.t').forEach(t => {
+  const hs = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim());
+  t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => { if (hs[i] && td.colSpan === 1) td.setAttribute('data-label', hs[i]); }));
+});
 function openModal(id){ document.getElementById(id).classList.add('open'); }
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
 </script>

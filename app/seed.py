@@ -23,7 +23,7 @@ def seed_if_empty():
     today = date.today()
     now = datetime.now()
 
-    s = Society(name="Green Meadows Residency", city="Chennai")
+    s = Society(name="EKTA APARTMENT", city="Chennai")
     s2 = Society(name="Lakeview Towers", city="Chennai")
     db.session.add_all([s, s2])
     db.session.flush()
@@ -46,9 +46,10 @@ def seed_if_empty():
     db.session.flush()
 
     my_flat = next(f for f in flats if f.block.name == "C" and f.number == "302")
+    my_flat.number = "104"  # demo resident's flat: C-104
 
     admin = _user("Priya Raman", "admin@demo.com", "9000000001")
-    resident = _user("Mahesh Kumar", "resident@demo.com", "9000000002")
+    resident = _user("Abdul", "resident@demo.com", "9000000002")
     tenant = _user("Arjun Mehta", "tenant@demo.com", "9000000003")
     guard = _user("Ravi (Main Gate)", "guard@demo.com", "9000000004")
     neighbours = [_user(n, f"{n.split()[0].lower()}@demo.com", f"90000001{i:02d}") for i, n in enumerate(

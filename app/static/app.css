@@ -248,3 +248,29 @@ label.opt{display:flex;gap:10px;align-items:center;cursor:pointer;font-weight:50
   .auth{grid-template-columns:1fr}.auth-art{display:none}
   .hrow{grid-template-columns:90px 1fr 28px}
 }
+
+/* ---------- Phone layout: tables become cards, tidy invoices and pop-ups ---------- */
+@media (max-width:860px){
+  .t thead{display:none}
+  .t,.t tbody,.t tr,.t td{display:block;width:100%}
+  .t tr{border-bottom:1px solid var(--line);padding:12px 16px}
+  .t tr:last-child{border-bottom:0}
+  .t td{border:0;padding:3px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:14px;text-align:right;white-space:normal}
+  .t td::before{content:attr(data-label);color:var(--muted);font-size:12px;font-weight:600;text-align:left;flex:none;padding-top:1px}
+  .t td:not([data-label])::before{content:none}
+  .t td:first-child{display:block;text-align:left;font-size:15px;padding-bottom:6px}
+  .t td:first-child::before{content:none}
+  .t td.right:last-child{justify-content:flex-end}
+  .t td:empty{display:none}
+  .t tr:hover td{background:none}
+  .t td .actions,.t td form{justify-content:flex-end}
+  .invoice{flex-wrap:wrap;gap:8px 12px}
+  .invoice .amt{min-width:0;flex:1}
+  .invoice>div{flex:1 1 100%!important;order:3}
+  .invoice>.btn{order:4;width:100%;justify-content:center}
+  .menu-pop{position:fixed;left:10px;right:10px;top:64px;min-width:0;width:auto!important;max-height:75vh;overflow-y:auto}
+  .filters{padding:12px}
+  .filters .field{min-width:0;flex:1 1 140px}
+  .page-head .actions{width:100%}
+  h1{font-size:23px}
+}

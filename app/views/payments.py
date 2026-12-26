@@ -152,6 +152,6 @@ def statement():
     rows.sort(key=lambda r: (r["date"], r["credit"] > 0))
     bal = 0
     for r in rows:
-        bal += r["debit"] - r["credit"]
+        bal = round(bal + r["debit"] - r["credit"], 2)
         r["balance"] = bal
     return render_template("payments/statement.html", rows=rows, balance=bal, summary=dues_summary(m.flat_id))

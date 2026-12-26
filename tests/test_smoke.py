@@ -125,9 +125,9 @@ def test_all():
 
     # offline payment report on one invoice, online pay for the rest
     with app.app_context():
-        mine = Flat.query.join(Flat.block).filter(Flat.number == "302").all()
+        mine = Flat.query.join(Flat.block).filter(Flat.number == "104").all()
         invs = Invoice.query.filter(Invoice.status == "Unpaid", Invoice.flat_id.in_([f.id for f in mine])).all()
-        my_inv = [i for i in invs if i.flat.label == "C-302"]
+        my_inv = [i for i in invs if i.flat.label == "C-104"]
         first, rest = my_inv[0].id, [i.id for i in my_inv[1:]]
     r = c.post(f"/accounts/invoices/{first}/mark-paid", data={"method": "UPI", "reference": "UTR1"}, follow_redirects=True)
     assert b"verify your payment" in r.data
@@ -162,7 +162,7 @@ def test_all():
     # ---------- admin
     login(c, "admin@demo.com")
     ok(c, "/", "Outstanding dues")
-    for u in ["/admin/residents", "/admin/residents?q=C-302", "/admin/billing", "/admin/billing?status=Overdue",
+    for u in ["/admin/residents", "/admin/residents?q=C-104", "/admin/billing", "/admin/billing?status=Overdue",
               "/admin/payments", "/admin/amenities", "/admin/approvals", "/admin/settings", "/gate/console",
               "/communications/elections/new", "/admin/residents/template.csv", f"/helpdesk/{tid}"]:
         ok(c, u)
@@ -202,7 +202,7 @@ def test_all():
     c.post("/admin/amenities", data={"name": "Tennis", "capacity": "2", "open_hour": "6", "close_hour": "21", "slot_minutes": "60"})
     with app.app_context():
         assert Amenity.query.filter_by(name="Tennis").first()
-    c.post("/admin/settings", data={"name": "Green Meadows Residency", "city": "Chennai"})  # turns off amenity block
+    c.post("/admin/settings", data={"name": "EKTA APARTMENT", "city": "Chennai"})  # turns off amenity block
     # election create
     r = c.post("/communications/elections/new", data={"title": "Treasurer vote", "kind": "election",
                                                      "questions": "Treasurer\nA\nB"}, follow_redirects=True)
@@ -232,6 +232,18 @@ def test_all():
     # tenant
     login(c, "tenant@demo.com")
     ok(c, "/"); ok(c, "/accounts/dues")
+    # sign out must also forget "Keep me signed in"
+    c.get("/logout")
+    c.post("/login", data={"email": "resident@demo.com", "password": "demo1234", "remember": "on"})
+    c.get("/logout")
+    c.delete_cookie("session")  # like closing the browser
+    r = c.get("/")
+    assert r.status_code == 302 and "/login" in r.headers["Location"], "still signed in after logout"
+    # menu order: Accounts right after Home
+    login(c, "resident@demo.com")
+    side = c.get("/").data.split(b'<aside')[1].split(b'</aside>')[0]
+    assert side.index(b">Home<") < side.index(b">Accounts<") < side.index(b">Gate<") < side.index(b">Communications<"), "Accounts not under Dashboard"
+    assert b"Abdul" in c.get("/").data and b"EKTA APARTMENT" in side and b"C-104" in side
     print("ALL SMOKE TESTS PASSED")
 
 
